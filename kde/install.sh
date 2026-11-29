@@ -11,6 +11,7 @@
 #   -y, --yes          answer every question with its default (no prompts)
 #   --no-packages      skip everything that needs sudo
 #   --no-terminal      leave the terminal and zsh alone
+#   --frosted-icons    frosted-glass app icons, light and dark (made from the MacTahoe icons)
 #   --force            run on a distribution macstyle is not made for
 #   -h, --help         show this help
 set -Eeuo pipefail
@@ -33,14 +34,17 @@ MACTAHOE_KDE_COMMIT=cbf6a1f71b591d143184855d62f6272ce533e7c3   # 2026-08-16
 MACTAHOE_KDE_URL="https://github.com/vinceliuice/MacTahoe-kde/archive/$MACTAHOE_KDE_COMMIT.tar.gz"
 LAF_LIGHT=com.github.vinceliuice.MacTahoe-Light
 LAF_DARK=com.github.vinceliuice.MacTahoe-Dark
+# Bundled Plasma widgets (CREDITS.md): the system menu, a maximized window's buttons, the app launcher
+PLASMOIDS=(org.51n7.kMenu com.github.antroids.application-title-bar org.kde.mac-tahoe-liquid-kde.launcher)
 
-ASSUME_YES=0 PACKAGES_ON=1 TERMINAL_ON=1 FORCE=0
+ASSUME_YES=0 PACKAGES_ON=1 TERMINAL_ON=1 FORCE=0 FROSTED=0
 for arg in "$@"; do
     case "$arg" in
         -y|--yes) ASSUME_YES=1 ;;
         --no-packages) PACKAGES_ON=0 ;;
         --no-apps) ;;   # the GNOME edition's option; nothing to leave alone here
         --no-terminal) TERMINAL_ON=0 ;;
+        --frosted-icons) FROSTED=1 ;;
         --force) FORCE=1 ;;
         -h|--help) sed -n '2,/^set -E/p' "$0" | sed '$d; s/^# \{0,1\}//'; exit 0 ;;
         *) die "unknown option: $arg (see ./install.sh --help)" ;;
@@ -189,6 +193,9 @@ themes() {
         # Window buttons in macOS order (close, minimize, maximize) also when Plasma switches
         # between the light and dark theme by itself
         sed -i 's/^ButtonsOnLeft=XAI$/ButtonsOnLeft=XIA/' "$src/plasma/look-and-feel/com.github.vinceliuice.MacTahoe-$t/contents/defaults"
+        if [[ $FROSTED = 1 ]]; then   # each side's frosted icons (made in frosted_icons)
+            sed -i "s/^Theme=MacTahoe-${t,}$/Theme=MacTahoe-Frosted-$t/" "$src/plasma/look-and-feel/com.github.vinceliuice.MacTahoe-$t/contents/defaults"
+        fi
         put "$src/plasma/look-and-feel/com.github.vinceliuice.MacTahoe-$t" "$DATA_HOME/plasma/look-and-feel/com.github.vinceliuice.MacTahoe-$t"
         cp -r "$src/plasma/desktoptheme/icons" "$src/plasma/desktoptheme/MacTahoe-$t/"
         put "$src/plasma/desktoptheme/MacTahoe-$t" "$DATA_HOME/plasma/desktoptheme/MacTahoe-$t"
@@ -209,6 +216,35 @@ themes() {
     rm -rf -- "$tmp"
     ok "MacTahoe KDE (commit ${MACTAHOE_KDE_COMMIT:0:7}): global theme, Plasma style, colours, window decorations, Kvantum"
     icons
+}
+
+widgets() {
+    step "Widgets: system menu, window buttons for the top bar, app launcher"
+    local p
+    for p in "${PLASMOIDS[@]}"; do
+        put "$REPO/kde/plasmoids/$p" "$DATA_HOME/plasma/plasmoids/$p"
+    done
+    ok "${#PLASMOIDS[@]} Plasma widgets"
+}
+
+# Frosted-glass copies of the MacTahoe icons, under their own names: the MacTahoe themes stay as
+# they are. The light and dark global themes each use their own.
+frosted_icons() {
+    [[ $FROSTED = 1 ]] || return 0
+    step "Frosted-glass icons (about a minute)"
+    local mode name src tmp
+    tmp="$(mktemp -d)"
+    # Each from its own side: MacTahoe-dark has the light toolbar and tray icons dark panels need
+    for mode in light frosted-dark; do
+        name=MacTahoe-Frosted-Light src=MacTahoe-light
+        [[ $mode = frosted-dark ]] && name=MacTahoe-Frosted-Dark src=MacTahoe-dark
+        python3 -B "$REPO/kde/frosted-icons/frostify.py" --src "$ICONS_DIR/$src" --dest "$tmp/$name" \
+            --mode "$mode" --no-cache >"$tmp/$name.log" 2>&1 ||
+            { tail -n 15 "$tmp/$name.log" >&2; die "could not make the $name icons (see above)."; }
+        put "$tmp/$name" "$ICONS_DIR/$name"
+    done
+    rm -rf -- "$tmp"
+    ok "MacTahoe-Frosted-Light and MacTahoe-Frosted-Dark"
 }
 
 wallpapers() {
@@ -268,6 +304,7 @@ look() {
     fi
     kwrite kwinrc org.kde.kdecoration2 ButtonsOnLeft XIA
     kwrite kwinrc org.kde.kdecoration2 ButtonsOnRight ""
+    kwrite kwinrc Windows BorderlessMaximizedWindows true   # their buttons are in the top bar (layout.js)
     gdbus call --session --dest org.kde.KWin --object-path /KWin --method org.kde.KWin.reconfigure >/dev/null 2>&1 || true
     ok "MacTahoe ${laf##*-}; window buttons on the left (close, minimize, maximize)"
 }
@@ -291,10 +328,14 @@ layout() {
     done
     js="$(cat "$REPO/kde/layout.js")"
     js="${js//@LOGO@/$(logo_icon)}"
+    local side=Light
+    [[ "$(kread kdeglobals General ColorScheme)" == *[Dd]ark* ]] && side=Dark
+    js="${js//@DECORATION@/MacTahoe-$side}"
     js="${js//@LAUNCHERS@/$(IFS=,; echo "${launchers[*]}")}"
     js="${js//@WALLPAPER@/file://$DATA_HOME/wallpapers/macstyle-$DEFAULT_WALLPAPER/}"
     out="$(plasma_script "$js" 2>&1)" || die "Plasma did not take the new panels: $out"
-    ok "top bar: menu, the app's menus, tray, clock; dock: centred and floating, steps aside for windows"
+    ok "top bar: menu, a maximized window's buttons, the app's menus, tray, clock"
+    ok "dock: all apps, your apps, trash; centred and floating, steps aside for windows"
     ok "wallpaper: \"Mountain\", day and night"
 }
 
@@ -368,6 +409,8 @@ main() {
     packages
     backup
     themes
+    frosted_icons
+    widgets
     wallpapers
     look
     layout

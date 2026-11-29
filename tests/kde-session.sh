@@ -26,7 +26,8 @@ kamd="$(find /usr/libexec /usr/lib -name kactivitymanagerd -type f -perm -u+x -p
 [ -n "$kamd" ] && { "$kamd" > /tmp/kamd.log 2>&1 & }
 sleep 2
 start_plasma() {
-    plasmashell --no-respawn >> /tmp/plasma.log 2>&1 &
+    # its messages in the log, not in the journal: verify-kde.py looks there for widgets that fail
+    QT_FORCE_STDERR_LOGGING=1 plasmashell --no-respawn >> /tmp/plasma.log 2>&1 &
     for _ in $(seq 1 60); do
         gdbus introspect --session --dest org.kde.plasmashell --object-path /PlasmaShell >/dev/null 2>&1 && break
         sleep 1
@@ -40,7 +41,7 @@ kwin_alive() {
 kwin_alive || { echo "FAIL  KWin stopped before the test began"; exit 1; }
 python3 tests/verify-kde.py snapshot /tmp/before.json
 
-./install.sh --yes
+./install.sh --yes --frosted-icons
 sleep 5
 status=0
 python3 tests/verify-kde.py installed || status=1

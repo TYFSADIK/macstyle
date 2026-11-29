@@ -1,6 +1,7 @@
 #!/bin/sh
 # macstyle (KDE Plasma): when the global theme changes between light and dark, Konsole follows:
-# the default profile for new windows, and the profile of every open macstyle tab. Run by
+# the default profile for new windows, and the profile of every open macstyle tab. So do the
+# window buttons in the top bar (a maximized window's). Run by
 # macstyle-kde-darkswitch.path whenever ~/.config/kdeglobals changes, and once at login.
 # The theme itself, Qt and KDE apps (Kvantum), the panel and the wallpaper switch on their own.
 read_kde() {   # file group key
@@ -14,9 +15,21 @@ write_kde() {  # file group key value
     done
 }
 case "$(read_kde kdeglobals General ColorScheme)" in
-    *[Dd]ark*) want=dark ;;
-    *) want=light ;;
+    *[Dd]ark*) want=dark deco=MacTahoe-Dark ;;
+    *) want=light deco=MacTahoe-Light ;;
 esac
+# The top bar's window buttons: written only when they change
+gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell \
+    --method org.kde.PlasmaShell.evaluateScript "panels().forEach(function (p) {
+        p.widgets('com.github.antroids.application-title-bar').forEach(function (w) {
+            w.currentConfigGroup = ['Appearance'];
+            var now = String(w.readConfig('widgetButtonsAuroraeTheme'));
+            if (now.indexOf('MacTahoe-') === 0 && now !== '$deco') {
+                w.writeConfig('widgetButtonsAuroraeTheme', '$deco');
+                w.reloadConfig();
+            }
+        });
+    });" >/dev/null 2>&1 || true
 [ "$(read_kde konsolerc 'Desktop Entry' DefaultProfile)" = "macstyle-$want.profile" ] ||
     write_kde konsolerc 'Desktop Entry' DefaultProfile "macstyle-$want.profile"
 # Open Konsole windows: every tab on a macstyle profile switches

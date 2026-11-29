@@ -15,6 +15,8 @@ jobs:
         run: shellcheck -x install.sh uninstall.sh lib/distro.sh lib/common.sh lib/files.sh lib/shared.sh bin/macstyle-darkswitch tests/ci-linux.sh kde/install.sh kde/uninstall.sh bin/macstyle-kde-darkswitch tests/ci-kde.sh tests/kde-session.sh
       - name: Python
         run: python3 -m py_compile lib/*.py tests/verify.py tests/verify-kde.py
+      - name: Frosted icons (unit tests)
+        run: python3 kde/frosted-icons/tests/test_convert.py
 
   linux:
     strategy:

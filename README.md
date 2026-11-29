@@ -123,11 +123,14 @@ Quick Look (press Space on a file in Files), a blurred translucent top bar and d
 
 ### KDE Plasma
 
-- **A top bar** with the menu of your computer, the menus of the app in front (KDE and Qt apps: Dolphin, Kate, Konsole, Okular and more), the tray and the clock.
+- **A top bar** with a system menu like the Apple menu (About This Computer, System Settings, Force Quit, Sleep, Restart, Shut Down, Lock Screen, Log Out), the menus of the app in front (KDE and Qt apps: Dolphin, Kate, Konsole, Okular and more), the tray and the clock.
+- **Window buttons in the top bar**: maximize a window and its title bar goes away; close, minimize and maximize move into the top bar.
+- **An app launcher** like Launchpad, first in the dock (or Alt+F1): all your apps in a grid, with search.
 - **A dock**: centred, floating, as wide as its icons, and it steps aside when a window needs the space. Plasma's dock does not magnify icons under the pointer.
 - **Window buttons on the left**, in macOS order (close, minimize, maximize).
 - **MacTahoe** for everything: the global theme in light and dark, the Plasma style, colours, window decorations, Kvantum for Qt and KDE apps, the icons and the cursor.
 - **Dark mode**: choose MacTahoe Dark in System Settings > Colors & Themes > Global Theme (Plasma 6.5 and newer can also switch by itself at sunset). Apps, panels, icons, the wallpaper and Konsole follow.
+- **Frosted-glass icons**, if you want them: `./install.sh --frosted-icons` makes light and dark frosted versions of the MacTahoe icons, and they switch with the theme. The normal MacTahoe icons stay as they are.
 - **The same terminal**: Konsole with the macstyle colours (light and dark), see-through with blur, and zsh with the round-pill prompt.
 - **Spotlight**: Alt+Space searches apps, files and more (KRunner, part of Plasma).
 
@@ -161,7 +164,7 @@ Packages: the top-bar menu libraries (libdbusmenu), the Apps Menu extension, Sus
 
 **Windows.** Apps with winget, started right away and at every sign-in (a shortcut in your Startup folder for Seelen UI and QuickLook; PowerToys and Auto Dark Mode set that up themselves); fonts for your account only (no administrator); the cursor, wallpaper, accent and taskbar settings in your part of the registry; icons: desktop icons in your part of the registry, a hidden desktop.ini in your own folders, the icon of matching app shortcuts, and an icon pack, the top bar and dock layout and a few settings in Seelen UI (`%APPDATA%\com.seelen.seelen-ui`, each saved first); with administrator (asked once, `-NoAdmin` skips it) the icon of every folder and the C: drive and of the shortcuts shared by all users, from `%ProgramData%\macstyle`; a dark-mode watcher (`%LOCALAPPDATA%\macstyle\bin\macstyle-darkswitch.exe`, built during the install with the C# compiler that is part of Windows; it sleeps until the theme changes) started from your Startup folder, and with `-WindowButtons` the window-button program next to it; the macstyle dock theme in `%APPDATA%\com.seelen.seelen-ui\themes\macstyle-dock`; PowerToys' unused modules switched off in its settings (saved first); a marked block in your PowerShell profiles; a Windows Terminal profile.
 
-**KDE Plasma.** Everything goes into your home folder, except two packages (Kvantum and gdbus) and, for the terminal, the same packages as above: MacTahoe KDE (global theme, Plasma style, colours, window decorations, Kvantum theme) in `~/.local/share` and `~/.config/Kvantum`; MacTahoe icons and cursor; six day-and-night wallpaper packages in `~/.local/share/wallpapers`; two Konsole profiles; a small service (`macstyle-kde-darkswitch`, a systemd user unit) that switches Konsole with the theme. The KDE settings files it changes (`kdeglobals`, `kwinrc`, the panels and others) are each saved whole before the first change and put back whole by the uninstall.
+**KDE Plasma.** Everything goes into your home folder, except two packages (Kvantum and gdbus) and, for the terminal, the same packages as above: MacTahoe KDE (global theme, Plasma style, colours, window decorations, Kvantum theme) in `~/.local/share` and `~/.config/Kvantum`; MacTahoe icons and cursor (and the frosted icons, if you ask for them); three Plasma widgets in `~/.local/share/plasma/plasmoids`; six day-and-night wallpaper packages in `~/.local/share/wallpapers`; two Konsole profiles; a small service (`macstyle-kde-darkswitch`, a systemd user unit) that switches Konsole and the top bar's window buttons with the theme. The KDE settings files it changes (`kdeglobals`, `kwinrc`, the panels and others) are each saved whole before the first change and put back whole by the uninstall.
 
 Before changing anything, the first run saves your settings and every file it replaces (Linux: `~/.local/state/macstyle/original/`, Windows: `%LOCALAPPDATA%\macstyle\original\`). Running the install again is safe: it keeps that first copy.
 
@@ -177,6 +180,7 @@ Before changing anything, the first run saves your settings and every file it re
 | | `-NoKeyboard` | No Mac shortcuts with Alt. |
 | | `-WindowButtons` | Also draw Mac window buttons at the top left of app windows (see above). |
 | | `-NoAdmin` | Skip the step that needs administrator (every folder, the C: drive, shared shortcuts). |
+| `--frosted-icons` | | KDE Plasma only: frosted-glass icons, light and dark. |
 | `--force` | | Run on a distribution that is not Fedora, Ubuntu or Debian. |
 
 ## Uninstall

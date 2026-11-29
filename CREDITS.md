@@ -52,6 +52,18 @@ These five copies have no version number in `metadata.json`, so extensions.gnome
 - **MacTahoe KDE** by vinceliuice: <https://github.com/vinceliuice/MacTahoe-kde>, LGPL-3.0 (its global themes say GPL-3.0). Not in this repository: the KDE edition downloads commit `cbf6a1f` and installs its global themes, Plasma styles, colour schemes, window decorations (assembled as its own installer does) and Kvantum theme. Our change: in both global themes, the window buttons are in macOS order, `ButtonsOnLeft=XIA` instead of `XAI`, so they stay that way when Plasma switches between light and dark.
 - **MacTahoe icon theme and cursor** by vinceliuice: <https://github.com/vinceliuice/MacTahoe-icon-theme>, GPL-3.0. Not in this repository: the install downloads commit `839848b9` and runs the theme's own installer. For Windows, `windows/icons/` holds copies of some of its icons from that commit, as SVG (the dock) and rendered to `.ico` (File Explorer, the desktop and shortcuts); the list is in `windows/icons/map.txt`.
 
+## KDE Plasma widgets and frosted icons
+
+The choice of widgets and the frosted icon generator come from **macOS Tahoe Dotfiles for KDE Plasma 6** (the `tahoe-dotfiles` project), shared with macstyle by its author. That project has no licence file of its own. The widgets in [kde/plasmoids/](kde/plasmoids/) are other people's work, copied from it. macstyle sets their options ([kde/layout.js](kde/layout.js)) and changes one line of the launcher ([patches/tahoe-launcher-favorites.patch](patches/tahoe-launcher-favorites.patch)): it no longer passes a setting it does not have to Plasma, an error at every start on Plasma 6.3 and 6.6. The other two are unchanged:
+
+| Widget | Project | Version | Licence |
+|---|---|---|---|
+| kMenu (the system menu) | <https://github.com/51n7/kMenu> | 1.0 | GPL-2.0-or-later |
+| Application Title Bar (a maximized window's buttons) by Anton Kharuzhy | <https://github.com/antroids/application-title-bar> | 0.10.0 | GPL-3.0-or-later |
+| Launcher (MacTahoe Liquid KDE) by Lester Cordero Murillo, based on TahoeLauncher | not given | not given | its `metadata.json` says GPL-3.0; the TahoeLauncher licence file with it is [GPL-2.0](kde/plasmoids/org.kde.mac-tahoe-liquid-kde.launcher/LICENSE-TahoeLauncher) |
+
+- **Frosted icon generator** ([kde/frosted-icons/](kde/frosted-icons/)): the `convert` package, `frostify.py` and their tests, from `tahoe-dotfiles`, unchanged. Its Finder icons are drawn from the MacTahoe icon theme (GPL-3.0). With `--frosted-icons`, the install runs it on the MacTahoe icons, which are GPL-3.0, so the icons it makes are too. macstyle makes the dark set from `MacTahoe-dark` and never writes over the MacTahoe themes.
+
 ## Wallpapers
 
 From KDE Plasma (<https://invent.kde.org/plasma/plasma-workspace-wallpapers>), licence CC-BY-SA-4.0:

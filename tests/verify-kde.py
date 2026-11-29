@@ -25,6 +25,7 @@ NOISE = ("kactivitymanagerd", "baloo", "recently-used", "user-places.xbel", "Rec
          "systemsettingsrc", "khotkeysrc", "akonadi", "kpeople", "kpeoplevcard", "plasma/plasmoids/.cache",
          "zsh/", ".zcompdump", "gitstatus", ".cache", "user-dirs", "dconf/user", "Kvantum/kvantum.kvconfig",
          "fontconfig", "kwinoutputconfig.json", "kwinrulesrc", "UserFeedback", "spectaclerc")
+WIDGETS = ("org.51n7.kMenu", "com.github.antroids.application-title-bar", "org.kde.mac-tahoe-liquid-kde.launcher")
 results = []
 
 
@@ -44,6 +45,24 @@ def plasma(js):
                          capture_output=True, text=True)
     s = out.stdout.strip()
     return s[2:-3].encode().decode("unicode_escape") if s.startswith("('") else out.stderr.strip()
+
+
+def title_buttons():
+    return plasma("""print(panels().map(function (p) {
+        return p.widgets("com.github.antroids.application-title-bar").map(function (w) {
+            w.currentConfigGroup = ["Appearance"]; return w.readConfig("widgetButtonsAuroraeTheme"); }).join("");
+        }).join(""))""").strip()
+
+
+def check_widgets_load():
+    """Plasma adds a widget even when its QML does not load (it shows an error in its place): look in its log."""
+    log = open("/tmp/plasma.log", errors="replace").read()
+    for w in WIDGETS:
+        errors = [line for line in log.splitlines() if w in line and any(
+            x in line for x in ("is not installed", "unavailable", "Cannot assign", "Syntax error", "is not a type",
+                                "error when loading", "Error loading", "non-existent",
+                                "TypeError", "ReferenceError"))]
+        check(f"widget {w} loads", not errors, " | ".join(errors[:4]))
 
 
 def snapshot():
@@ -91,11 +110,20 @@ def main():
         dock = [p for p in info if p["loc"] == "bottom"]
         check("two panels: a top bar and a dock", len(info) == 2 and len(top) == 1 and len(dock) == 1, json.dumps(info))
         if top:
-            check("top bar: menu, app menus, tray, clock", top[0]["widgets"][:2] == ["org.kde.plasma.kickoff", "org.kde.plasma.appmenu"]
+            check("top bar: menu, window buttons, app menus, tray, clock", top[0]["widgets"][:3] == [
+                  "org.51n7.kMenu", "com.github.antroids.application-title-bar", "org.kde.plasma.appmenu"]
                   and "org.kde.plasma.systemtray" in top[0]["widgets"] and "org.kde.plasma.digitalclock" in top[0]["widgets"])
         if dock:
-            check("dock: tasks, floating, fits its icons, steps aside", "org.kde.plasma.icontasks" in dock[0]["widgets"]
+            check("dock: app launcher, tasks, floating, fits its icons, steps aside", dock[0]["widgets"][:2] == [
+                  "org.kde.mac-tahoe-liquid-kde.launcher", "org.kde.plasma.icontasks"]
                   and dock[0]["floating"] and dock[0]["fit"] == "fit" and dock[0]["hiding"] == "dodgewindows", json.dumps(dock[0]))
+        check("a maximized window has no title bar of its own", kread("kwinrc", "Windows", "BorderlessMaximizedWindows") == "true")
+        check("top bar's window buttons: light", title_buttons() == "MacTahoe-Light", title_buttons())
+        check("frosted icons, light", kread("kdeglobals", "Icons", "Theme") == "MacTahoe-Frosted-Light",
+              kread("kdeglobals", "Icons", "Theme"))
+        for t in ("MacTahoe-Frosted-Light", "MacTahoe-Frosted-Dark"):
+            check(f"icon theme {t}", os.path.isfile(os.path.join(DATA, "icons", t, "index.theme")))
+        check_widgets_load()
         wall = plasma('print(desktops().map(function (d) { d.currentConfigGroup = ["Wallpaper", "org.kde.image", "General"]; return d.wallpaperPlugin + " " + d.readConfig("Image"); }).join(" | "))')
         check("wallpaper: macstyle day and night picture", "macstyle-mountain" in wall, wall)
         wp = os.path.join(DATA, "wallpapers", "macstyle-mountain", "contents")
@@ -110,6 +138,9 @@ def main():
         check("zsh prompt block", "# >>> macstyle terminal" in open(os.path.join(HOME, ".zshrc")).read())
     elif what == "dark":
         check("MacTahoe Dark applied", kread("kdeglobals", "General", "ColorScheme") == "MacTahoeDark", kread("kdeglobals", "General", "ColorScheme"))
+        check("top bar's window buttons: dark", title_buttons() == "MacTahoe-Dark", title_buttons())
+        check("frosted icons, dark", kread("kdeglobals", "Icons", "Theme") == "MacTahoe-Frosted-Dark",
+              kread("kdeglobals", "Icons", "Theme"))
         check("Kvantum dark", kread("kdeglobals", "KDE", "widgetStyle") == "kvantum-dark", kread("kdeglobals", "KDE", "widgetStyle"))
         check("window buttons stay in macOS order", kread("kwinrc", "org.kde.kdecoration2", "ButtonsOnLeft") == "XIA")
         check("Konsole follows: dark profile", kread("konsolerc", "Desktop Entry", "DefaultProfile") == "macstyle-dark.profile",

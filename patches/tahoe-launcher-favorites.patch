@@ -1,0 +1,11 @@
+--- a/kde/plasmoids/org.kde.mac-tahoe-liquid-kde.launcher/contents/ui/main.qml
++++ b/kde/plasmoids/org.kde.mac-tahoe-liquid-kde.launcher/contents/ui/main.qml
+@@ -75,7 +75,7 @@
+ 
+            // kicker.logListModel("rootmodel", rootModel);
+             if (!Plasmoid.configuration.favoritesPortedToKAstats) {
+-                if (favoritesModel.count < 1) {
++                if (favoritesModel.count < 1 && Plasmoid.configuration.favoriteApps) {
+                     favoritesModel.portOldFavorites(Plasmoid.configuration.favoriteApps);
+                 }
+                 Plasmoid.configuration.favoritesPortedToKAstats = true;

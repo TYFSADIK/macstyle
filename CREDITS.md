@@ -54,7 +54,7 @@ These five copies have no version number in `metadata.json`, so extensions.gnome
 
 ## KDE Plasma widgets and frosted icons
 
-The choice of widgets and the frosted icon generator come from **macOS Tahoe Dotfiles for KDE Plasma 6** (the `tahoe-dotfiles` project), shared with macstyle by its author. That project has no licence file of its own. The widgets in [kde/plasmoids/](kde/plasmoids/) are other people's work, copied from it. macstyle sets their options ([kde/layout.js](kde/layout.js)) and changes one line of the launcher ([patches/tahoe-launcher-favorites.patch](patches/tahoe-launcher-favorites.patch)): it no longer passes a setting it does not have to Plasma, an error at every start on Plasma 6.3 and 6.6. The other two are unchanged:
+The choice of widgets and the frosted icon generator come from **macOS Tahoe Dotfiles for KDE Plasma 6** (the `tahoe-dotfiles` project), whose author no longer works on it and gave its code to macstyle. The author's own code is now part of macstyle, under the GNU General Public License 3.0 ([LICENSE](LICENSE)). That does not cover other people's work, which keeps its own licence. The widgets in [kde/plasmoids/](kde/plasmoids/) are other people's work, copied from it. macstyle sets their options ([kde/layout.js](kde/layout.js)) and changes one line of the launcher ([patches/tahoe-launcher-favorites.patch](patches/tahoe-launcher-favorites.patch)): it no longer passes a setting it does not have to Plasma, an error at every start on Plasma 6.3 and 6.6. The other two are unchanged:
 
 | Widget | Project | Version | Licence |
 |---|---|---|---|

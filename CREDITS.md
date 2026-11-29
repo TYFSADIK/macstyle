@@ -60,8 +60,9 @@ The choice of widgets and the frosted icon generator come from **macOS Tahoe Dot
 |---|---|---|---|
 | kMenu (the system menu) | <https://github.com/51n7/kMenu> | 1.0 | GPL-2.0-or-later |
 | Application Title Bar (a maximized window's buttons) by Anton Kharuzhy | <https://github.com/antroids/application-title-bar> | 0.10.0 | GPL-3.0-or-later |
-| Launcher (MacTahoe Liquid KDE) by Lester Cordero Murillo, based on TahoeLauncher | not given | not given | its `metadata.json` says GPL-3.0; the TahoeLauncher licence file with it is [GPL-2.0](kde/plasmoids/org.kde.mac-tahoe-liquid-kde.launcher/LICENSE-TahoeLauncher) |
+| Launcher (MacTahoe Liquid KDE) by Lester Cordero Murillo, based on TahoeLauncher by EliverLara | <https://github.com/lestercorderomurillo/macos-tahoe-liquid-kde>, <https://github.com/EliverLara/TahoeLauncher> | not given | GPL-3.0 (see below) |
 
+- **The launcher's licence**: its `metadata.json` and the project it comes from say GPL-3.0, and TahoeLauncher's README says GPLv3, while TahoeLauncher's licence file, kept with the launcher, is [GPL-2.0](kde/plasmoids/org.kde.mac-tahoe-liquid-kde.launcher/LICENSE-TahoeLauncher). The ten launcher files whose TahoeLauncher originals have a licence notice are GPL-2.0-or-later, which allows GPL-3.0; the others have none. Those ten notices, missing from the copy macstyle got, are back as they are in TahoeLauncher. They name Weng Xuetian, Eike Hein, Aurélien Gâteau, Ivan Cukic, Prateek SU and Friedrich Schriewer. Lester Cordero Murillo's own changes: Copyright (C) 2026 Lester Cordero Murillo.
 - **Frosted icon generator** ([kde/frosted-icons/](kde/frosted-icons/)): the `convert` package, `frostify.py` and their tests, from `tahoe-dotfiles`, unchanged. Its Finder icons are drawn from the MacTahoe icon theme (GPL-3.0). With `--frosted-icons`, the install runs it on the MacTahoe icons, which are GPL-3.0, so the icons it makes are too. macstyle makes the dark set from `MacTahoe-dark` and never writes over the MacTahoe themes.
 
 ## Wallpapers

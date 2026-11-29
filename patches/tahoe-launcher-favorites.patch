@@ -1,6 +1,6 @@
 --- a/kde/plasmoids/org.kde.mac-tahoe-liquid-kde.launcher/contents/ui/main.qml
 +++ b/kde/plasmoids/org.kde.mac-tahoe-liquid-kde.launcher/contents/ui/main.qml
-@@ -75,7 +75,7 @@
+@@ -95,7 +95,7 @@
  
             // kicker.logListModel("rootmodel", rootModel);
              if (!Plasmoid.configuration.favoritesPortedToKAstats) {

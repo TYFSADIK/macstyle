@@ -16,6 +16,7 @@
 #   --no-packages      skip everything that needs sudo (packages, the Firefox setting)
 #   --no-apps          leave VS Code, Chrome and Firefox alone
 #   --no-terminal      leave the terminal and zsh alone
+#   --frosted-icons    KDE Plasma only: frosted-glass icons (no effect on GNOME)
 #   --force            run on a distribution macstyle is not made for
 #   -h, --help         show this help
 set -Eeuo pipefail
@@ -52,6 +53,7 @@ for arg in "$@"; do
         --no-packages) PACKAGES_ON=0 ;;
         --no-apps) APPS_ON=0 ;;
         --no-terminal) TERMINAL_ON=0 ;;
+        --frosted-icons) warn "--frosted-icons is for KDE Plasma only; going on without it" ;;
         --force) FORCE=1 ;;
         -h|--help) sed -n '2,/^set -E/p' "$0" | sed '$d; s/^# \{0,1\}//'; exit 0 ;;
         *) die "unknown option: $arg (see ./install.sh --help)" ;;

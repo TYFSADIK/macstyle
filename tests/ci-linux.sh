@@ -68,7 +68,7 @@ export XDG_CURRENT_DESKTOP=GNOME XDG_SESSION_TYPE=wayland XDG_RUNTIME_DIR="/run/
 gsettings set org.gnome.desktop.interface color-scheme default
 gsettings set org.gnome.shell welcome-dialog-last-shown-version '999'   # no welcome tour in the screenshots
 dconf dump / > /tmp/before.ini
-./install.sh --yes
+./install.sh --yes --frosted-icons   # a KDE-only option: GNOME goes on without it
 python3 tests/verify.py installed /tmp/before.ini
 
 # GNOME Shell, headless, with every enabled extension: each must load (state ACTIVE)

@@ -4,3 +4,6 @@ __pycache__/
 
 # Promo video, thumbnail and upload texts; not part of the published project
 promo/
+
+# macOS Finder files
+.DS_Store

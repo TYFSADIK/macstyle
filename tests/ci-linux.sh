@@ -63,8 +63,7 @@ gnome-shell --version
 cat > /home/tester/run.sh <<'EOF'
 set -Eeuo pipefail
 cd ~/macstyle
-export XDG_CURRENT_DESKTOP=GNOME XDG_SESSION_TYPE=wayland XDG_RUNTIME_DIR="/run/user/$(id -u)"
-[ -d "$XDG_RUNTIME_DIR" ] || { mkdir -p /tmp/rt-tester && chmod 700 /tmp/rt-tester && export XDG_RUNTIME_DIR=/tmp/rt-tester; }
+export XDG_CURRENT_DESKTOP=GNOME XDG_SESSION_TYPE=wayland
 gsettings set org.gnome.desktop.interface color-scheme default
 gsettings set org.gnome.shell welcome-dialog-last-shown-version '999'   # no welcome tour in the screenshots
 dconf dump / > /tmp/before.ini
@@ -84,17 +83,20 @@ python3 tests/verify.py extensions || ext_status=$?   # go on: the uninstall mus
 shell_eval() { gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell --method org.gnome.Shell.Eval "$1" >/dev/null 2>&1 || true; }
 shell_eval 'Main.overview.hide(); Main.messageTray._notificationQueue?.slice().forEach(n => n.destroy()); Main.messageTray._bannerBin?.hide();'
 sleep 3
+python3 tests/verify.py shell light || ext_status=$?
 gdbus call --session --dest org.gnome.Shell.Screenshot --object-path /org/gnome/Shell/Screenshot \
     --method org.gnome.Shell.Screenshot.Screenshot false false /tmp/desktop-light.png >/dev/null || true
 gsettings set org.gnome.desktop.interface color-scheme prefer-dark
 # what macstyle-darkswitch does at a real login (no systemd user session in the container)
 sh "$HOME/.local/bin/macstyle-darkswitch" >/dev/null 2>&1 &
 switch=$!
-sleep 6
+sleep 10   # Dash2Dock Lite can take some seconds to show its icons again
 python3 tests/verify.py frosted dark || ext_status=$?
+python3 tests/verify.py shell dark || ext_status=$?
 kill "$switch" 2>/dev/null || true
 gdbus call --session --dest org.gnome.Shell.Screenshot --object-path /org/gnome/Shell/Screenshot \
     --method org.gnome.Shell.Screenshot.Screenshot false false /tmp/desktop-dark.png >/dev/null || true
+python3 tests/verify.py screenshots /tmp/desktop-light.png /tmp/desktop-dark.png || ext_status=$?
 gsettings set org.gnome.desktop.interface color-scheme default
 kill "$shell" 2>/dev/null || true
 wait "$shell" 2>/dev/null || true
@@ -105,7 +107,13 @@ exit "$ext_status"
 EOF
 chown tester:tester /home/tester/run.sh
 status=0
-su - tester -c 'dbus-run-session -- bash ~/run.sh' || status=$?
+# The runtime folder comes before the session bus, as at a real login: the bus starts dconf-service,
+# which tells running programs through a file in it that a setting changed. With another folder,
+# GNOME Shell would go on with the old values (and the dark screenshot would be a light one).
+# shellcheck disable=SC2016  # the user's shell fills these in, not this one
+su - tester -c 'export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+    [ -w "$XDG_RUNTIME_DIR" ] || { export XDG_RUNTIME_DIR=/tmp/rt-tester; mkdir -p -m 700 "$XDG_RUNTIME_DIR"; }
+    exec dbus-run-session -- bash ~/run.sh' || status=$?
 cp /tmp/shell.log /tmp/desktop-*.png "$OUT/" 2>/dev/null || true
 cp -r /home/tester/.local/state/macstyle-uninstalled-*/install-*.log "$OUT/" 2>/dev/null || true
 exit $status

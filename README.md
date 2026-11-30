@@ -217,6 +217,7 @@ Each one uninstalls back to the same settings it started with. The screenshots c
 ## Good to know
 
 - Extensions start only after you log out and back in. An app that is open during the install changes the next time you start it.
+- On GNOME 43 to 49, the dock (Dash2Dock Lite) builds itself again when you switch Dark Style: for about 5 to 8 seconds it can show only the app grid, then the other icons come back by themselves.
 - Some apps run as X11 apps (through XWayland) so that their menus can reach the top bar. With X11 apps open, logging out takes about 5 seconds longer (a GNOME issue).
 - AppMenu, Multi Monitors Bar, Rounded Window Corners Reborn, Unite and Dash2Dock Motion are bundled with fixes of our own ([patches/](patches/)); extensions.gnome.org does not update them. To get updates, `git pull` and run `./install.sh` again.
 - The SF Pro font is not included because of Apple's licence; if you have it, macstyle uses it on Linux.

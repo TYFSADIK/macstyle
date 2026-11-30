@@ -4,6 +4,9 @@ failures.
     verify.py installed BEFORE.INI     after install.sh: extensions, settings, files
     verify.py frosted light|dark       after install.sh --frosted-icons: the icons of that mode
     verify.py extensions               with GNOME Shell running: every enabled extension loaded
+    verify.py shell light|dark         with GNOME Shell running: it uses the icons of that mode,
+                                       and the dock shows them
+    verify.py screenshots LIGHT DARK   the two pictures are not the same
     verify.py uninstalled BEFORE.INI   after uninstall.sh: the settings are back as they were
 """
 import ast
@@ -172,6 +175,48 @@ def system_menu():
     check("system menu entries", not missing, f"missing: {', '.join(missing)}" if missing else ", ".join(labels))
 
 
+def shell(mode):
+    """What the running GNOME Shell uses, not what the settings say."""
+    want = {"light": "MacTahoe-Frosted-Light", "dark": "MacTahoe-Frosted-Dark"}[mode]
+    theme = shell_eval("imports.gi.St.Settings.get().gtk_icon_theme")
+    check(f"GNOME Shell shows the {mode} icons", theme == want, str(theme))
+    # (GNOME 50 and newer draw icons with glycin, which brings its own SVG support)
+    svg = shell_eval("imports.gi.GdkPixbuf.Pixbuf.get_formats().some(f => f.get_name() === 'svg')")
+    check("SVG icons can be drawn", svg is True or int(gnome_major()) >= 50, f"gdk-pixbuf: {svg}")
+    dock_icons()
+
+
+def dock_icons():
+    """Dash2Dock Lite draws its icons itself: how many of them are to be seen? For some
+    seconds after a change of icon theme it can have only the app grid; then the rest comes back."""
+    if not os.path.isdir(os.path.join(EXT, "dash2dock-lite@icedman.github.com")):
+        return
+    count = shell_eval("""(() => {
+        // named in version 92 (GNOME 46 and newer), only a style class in version 83 (GNOME 43)
+        const isIcon = a => a.name === 'd2daIcon' || a.style_class === 'renderer_icon';
+        const count = actor => (isIcon(actor) && actor.visible ? 1 : 0) +
+            actor.get_children().reduce((sum, c) => sum + count(c), 0);
+        return count(global.stage);
+    })()""")
+    check("the dock shows its icons", (count or 0) > 1, f"{count} (1 is only the app grid)")
+
+
+def pixels(path):
+    """The compressed picture data of a PNG, without its text and time stamps."""
+    data, pos, out = open(path, "rb").read(), 8, b""
+    while pos < len(data):
+        size, kind = int.from_bytes(data[pos:pos + 4], "big"), data[pos + 4:pos + 8]
+        if kind == b"IDAT":
+            out += data[pos + 8:pos + 8 + size]
+        pos += size + 12
+    return out
+
+
+def screenshots(light, dark):
+    both = os.path.isfile(light) and os.path.isfile(dark)
+    check("light and dark screenshots differ", both and pixels(light) != pixels(dark), "" if both else "missing")
+
+
 def flat(path):
     cp = configparser.RawConfigParser(strict=False)
     cp.optionxform = str
@@ -208,5 +253,6 @@ def uninstalled(before_path):
 
 if __name__ == "__main__":
     mode = sys.argv[1]
-    {"installed": installed, "extensions": extensions, "frosted": lambda: frosted(sys.argv[2]), "uninstalled": lambda: uninstalled(sys.argv[2])}[mode]()
+    {"installed": installed, "extensions": extensions, "frosted": lambda: frosted(sys.argv[2]),
+     "shell": lambda: shell(sys.argv[2]), "screenshots": lambda: screenshots(*sys.argv[2:4]), "uninstalled": lambda: uninstalled(sys.argv[2])}[mode]()
     sys.exit(failures)

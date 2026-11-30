@@ -12,7 +12,16 @@ const PanelMenu = imports.ui.panelMenu;
 const PopupMenu = imports.ui.popupMenu;
 const SystemActions = imports.misc.systemActions;
 
+const Me = imports.misc.extensionUtils.getCurrentExtension();
+
 const ROLE = 'macstyle-system-menu';
+
+// The distribution's logo in white, as AppMenu shows it (icons/ is from AppMenu). Not the icon
+// theme's: that one can be a dark or coloured tile, hard to see on the top bar.
+function logo() {
+    const file = Me.dir.get_child('icons').get_child(`distributor-logo-${GLib.get_os_info('ID')}.svg`);
+    return file.query_exists(null) ? new Gio.FileIcon({file}) : new Gio.ThemedIcon({name: 'start-here-symbolic'});
+}
 
 // Start the first of these commands that is installed; say so if none is.
 function launchFirst(name, ...commands) {
@@ -50,9 +59,7 @@ class SystemMenuExtension {
 
         this._button = new PanelMenu.Button(0.0, 'System Menu');
         this._button.add_child(new St.Icon({
-            gicon: new Gio.ThemedIcon({
-                names: [`distributor-logo-${GLib.get_os_info('ID')}`, 'start-here-symbolic'],
-            }),
+            gicon: logo(),
             style_class: 'system-status-icon',
             y_align: Clutter.ActorAlign.CENTER,
         }));

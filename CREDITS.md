@@ -33,7 +33,7 @@ These are copied from the projects below. [extensions/](extensions/) holds copie
 | Unite | <https://github.com/hardpixel/unite-shell> | 85, changed | GPL-3.0 |
 | User Themes | <https://gitlab.gnome.org/GNOME/gnome-shell-extensions> | 50.4 (GNOME 50), 51.0 (GNOME 51) | GPL-2.0-or-later |
 | Downloads Fan | this repository (our own) | 0.3 | GPL-2.0-or-later |
-| System Menu (GNOME 43 and 44) | this repository (our own) | 0.1 | GPL-3.0-or-later |
+| System Menu (GNOME 43 and 44) | this repository (our own; the logos in `icons/` are from AppMenu, GPL-3.0) | 0.1 | GPL-3.0-or-later |
 
 Two more extensions come from Fedora packages and are not in this repository: Apps Menu (`gnome-shell-extension-apps-menu`) and Background Logo (`gnome-shell-extension-background-logo`).
 

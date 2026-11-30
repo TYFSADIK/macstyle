@@ -21,11 +21,12 @@ detect_distro() {
 }
 
 # Packages for the desktop: top-bar menus (libdbusmenu), the Apps Menu extension, and Quick Look
-# (sushi: press Space on a file in Files).
+# (sushi: press Space on a file in Files). librsvg2-common: without it GNOME on Debian and Ubuntu
+# cannot draw SVG icons, and the MacTahoe icons are SVG (Fedora always has what it needs).
 desktop_packages() {
     case "$DISTRO_FAMILY" in
         fedora) echo libdbusmenu libdbusmenu-gtk3 gnome-shell-extension-apps-menu gnome-shell-extension-background-logo sushi ;;
-        debian) echo libdbusmenu-glib4 libdbusmenu-gtk3-4 gnome-shell-extensions gnome-menus gnome-sushi dconf-cli ;;
+        debian) echo libdbusmenu-glib4 libdbusmenu-gtk3-4 gnome-shell-extensions gnome-menus gnome-sushi dconf-cli librsvg2-common ;;
     esac
 }
 

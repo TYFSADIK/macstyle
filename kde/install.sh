@@ -227,26 +227,6 @@ widgets() {
     ok "${#PLASMOIDS[@]} Plasma widgets"
 }
 
-# Frosted-glass copies of the MacTahoe icons, under their own names: the MacTahoe themes stay as
-# they are. The light and dark global themes each use their own.
-frosted_icons() {
-    [[ $FROSTED = 1 ]] || return 0
-    step "Frosted-glass icons (about a minute)"
-    local mode name src tmp
-    tmp="$(mktemp -d)"
-    # Each from its own side: MacTahoe-dark has the light toolbar and tray icons dark panels need
-    for mode in light frosted-dark; do
-        name=MacTahoe-Frosted-Light src=MacTahoe-light
-        [[ $mode = frosted-dark ]] && name=MacTahoe-Frosted-Dark src=MacTahoe-dark
-        python3 -B "$REPO/kde/frosted-icons/frostify.py" --src "$ICONS_DIR/$src" --dest "$tmp/$name" \
-            --mode "$mode" --no-cache >"$tmp/$name.log" 2>&1 ||
-            { tail -n 15 "$tmp/$name.log" >&2; die "could not make the $name icons (see above)."; }
-        put "$tmp/$name" "$ICONS_DIR/$name"
-    done
-    rm -rf -- "$tmp"
-    ok "MacTahoe-Frosted-Light and MacTahoe-Frosted-Dark"
-}
-
 wallpapers() {
     step "Wallpapers (day and night)"
     # Plasma wallpaper packages: images/ by day, images_dark/ with a dark global theme

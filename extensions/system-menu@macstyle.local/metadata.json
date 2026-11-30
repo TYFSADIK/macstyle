@@ -1,0 +1,10 @@
+{
+  "uuid": "system-menu@macstyle.local",
+  "name": "System Menu",
+  "description": "A system menu at the top left, like the Apple menu: About This System, System Settings, Software, Force Quit, Sleep, Restart, Shut Down, Lock Screen and Log Out. Only for GNOME 43 and 44: from GNOME 45 on, AppMenu has this menu.",
+  "shell-version": [
+    "43",
+    "44"
+  ],
+  "version-name": "0.1"
+}

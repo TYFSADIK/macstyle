@@ -16,7 +16,7 @@
 #   --no-packages      skip everything that needs sudo (packages, the Firefox setting)
 #   --no-apps          leave VS Code, Chrome and Firefox alone
 #   --no-terminal      leave the terminal and zsh alone
-#   --frosted-icons    KDE Plasma only: frosted-glass icons (no effect on GNOME)
+#   --frosted-icons    frosted-glass app icons, light and dark (made from the MacTahoe icons)
 #   --force            run on a distribution macstyle is not made for
 #   -h, --help         show this help
 set -Eeuo pipefail
@@ -46,14 +46,14 @@ GNOME_SET=""     # the extensions-NN folder for this GNOME, if there is one
 WHITESUR_COMMIT=d5782652d412137e26fb8ff55b55a5572e4c6995   # WhiteSur GTK theme, for GNOME 47 and older
 WHITESUR_URL="https://github.com/vinceliuice/WhiteSur-gtk-theme/archive/$WHITESUR_COMMIT.tar.gz"
 
-ASSUME_YES=0 PACKAGES_ON=1 APPS_ON=1 TERMINAL_ON=1 FORCE=0
+ASSUME_YES=0 PACKAGES_ON=1 APPS_ON=1 TERMINAL_ON=1 FORCE=0 FROSTED=0
 for arg in "$@"; do
     case "$arg" in
         -y|--yes) ASSUME_YES=1 ;;
         --no-packages) PACKAGES_ON=0 ;;
         --no-apps) APPS_ON=0 ;;
         --no-terminal) TERMINAL_ON=0 ;;
-        --frosted-icons) warn "--frosted-icons is for KDE Plasma only; going on without it" ;;
+        --frosted-icons) FROSTED=1 ;;
         --force) FORCE=1 ;;
         -h|--help) sed -n '2,/^set -E/p' "$0" | sed '$d; s/^# \{0,1\}//'; exit 0 ;;
         *) die "unknown option: $arg (see ./install.sh --help)" ;;
@@ -209,6 +209,7 @@ extensions() {
             case "$uuid" in
                 dash2dock-motion@unmade.space) fetch+=(dash2dock-lite@icedman.github.com) ;;
                 downloads-fan@macstyle.local) ;;   # the Downloads icon opens the folder instead
+                system-menu@macstyle.local) ;;     # GNOME 43 and 44 only: AppMenu has this menu on newer ones
                 *) fetch+=("$uuid") ;;
             esac
         fi
@@ -428,7 +429,14 @@ settings() {
     fi
     ok "settings of the extensions (dock: ${dock:-none})"
     gsettings set org.gnome.desktop.interface gtk-theme 'WhiteSur-Light-soft'
-    gsettings set org.gnome.desktop.interface icon-theme 'MacTahoe-light'
+    # macstyle-darkswitch reads this file to know which icons to switch between
+    if [[ $FROSTED = 1 ]]; then
+        touch "$STATE/frosted-icons"
+        gsettings set org.gnome.desktop.interface icon-theme 'MacTahoe-Frosted-Light'
+    else
+        rm -f -- "$STATE/frosted-icons"
+        gsettings set org.gnome.desktop.interface icon-theme 'MacTahoe-light'
+    fi
     gsettings set org.gnome.desktop.interface cursor-theme 'MacTahoe-light'
     gsettings set org.gnome.desktop.wm.preferences button-layout 'close,minimize,maximize:appmenu'
     gsettings set org.gnome.mutter workspaces-only-on-primary false
@@ -591,6 +599,7 @@ main() {
     backup
     extensions
     themes
+    frosted_icons
     wallpapers
     settings
     services

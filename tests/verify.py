@@ -2,9 +2,11 @@
 failures.
 
     verify.py installed BEFORE.INI     after install.sh: extensions, settings, files
+    verify.py frosted light|dark       after install.sh --frosted-icons: the icons of that mode
     verify.py extensions               with GNOME Shell running: every enabled extension loaded
     verify.py uninstalled BEFORE.INI   after uninstall.sh: the settings are back as they were
 """
+import ast
 import configparser
 import json
 import os
@@ -59,6 +61,8 @@ def installed():
         check(f"theme {t}", os.path.isfile(os.path.join(HOME, ".themes", t, "index.theme")))
     shell_css = os.path.join(HOME, ".themes", "WhiteSur-Light", "gnome-shell", "gnome-shell.css")
     check("top-bar theme", os.path.isfile(shell_css))
+    icons = gget("org.gnome.desktop.interface", "icon-theme")
+    check("icon theme (not frosted unless asked for)", icons == "'MacTahoe-light'", icons)
     check("icons", os.path.isfile(os.path.join(HOME, ".local/share/icons/MacTahoe-light/index.theme")))
     check("window buttons on the left", gget("org.gnome.desktop.wm.preferences", "button-layout").startswith("'close,minimize,maximize:"))
     uri = gget("org.gnome.desktop.background", "picture-uri")
@@ -76,6 +80,16 @@ def installed():
         uuid = open(os.path.join(STATE, "gnome-terminal-profile")).read().strip()
         pal = run("dconf", "read", f"/org/gnome/terminal/legacy/profiles:/:{uuid}/palette")
         check("GNOME Terminal palette", pal.count("#") == 16, pal[:60])
+
+
+def frosted(mode):
+    want = {"light": "MacTahoe-Frosted-Light", "dark": "MacTahoe-Frosted-Dark"}[mode]
+    icons = gget("org.gnome.desktop.interface", "icon-theme")
+    check(f"frosted icons, {mode}", icons == f"'{want}'", icons)
+    theme = os.path.join(HOME, ".local/share/icons", want)
+    apps = os.path.join(theme, "apps", "scalable")
+    count = len(os.listdir(apps)) if os.path.isdir(apps) else 0
+    check(f"icon theme {want}", os.path.isfile(os.path.join(theme, "index.theme")) and count > 500, f"{count} app icons")
 
 
 def shell_state(uuid):
@@ -114,6 +128,48 @@ def extensions():
             continue   # enabled in settings but not installed (switched on by the system, not by macstyle)
         bad.append(f"{u} ({NAMES.get(state, state)})")
     check("every extension loaded", running and not bad, ", ".join(bad) or f"all {len(running)} ACTIVE")
+    system_menu()
+
+
+def shell_eval(js):
+    """Run JavaScript in GNOME Shell (started with --unsafe-mode); its JSON result, or None."""
+    out = run("gdbus", "call", "--session", "--dest", "org.gnome.Shell", "--object-path",
+              "/org/gnome/Shell", "--method", "org.gnome.Shell.Eval", js)
+    if not out.startswith("(true, "):
+        print("      Eval:", out[:300])
+        return None
+    # ('true', 'TEXT') as GVariant text, TEXT being the JSON that Eval makes of the result
+    return json.loads(ast.literal_eval(out[len("(true, "):-1]))
+
+
+MENU = ("About This System", "System Settings", "Software", "Force Quit", "Sleep", "Restart", "Shut Down",
+        "Lock Screen", "Log Out")
+
+
+def system_menu():
+    """One system menu in the top bar: AppMenu's from GNOME 45 on, macstyle's own before that."""
+    roles = ("macstyle-system-menu", "appmenu@ChathurangaBW.github.io-0")
+    want = roles[0] if int(gnome_major()) < 45 else roles[1]
+    found = shell_eval("""(() => {
+        const texts = (actor, out) => {
+            if (typeof actor.text === 'string' && actor.text) out.push(actor.text);
+            actor.get_children().forEach(c => texts(c, out));
+            return out;
+        };
+        const found = {};
+        for (const role of %s) {
+            const button = Main.panel.statusArea[role];
+            if (!button) continue;
+            button.menu.open(false);   // AppMenu makes the entries of a menu when it opens
+            found[role] = [...new Set(texts(button.menu.actor, []))];
+            button.menu.close(false);
+        }
+        return found;
+    })()""" % json.dumps(roles)) or {}
+    check("one system menu", list(found) == [want], ", ".join(found) or "none")
+    labels = found.get(want, [])
+    missing = [m for m in MENU if not any(text.startswith(m) for text in labels)]
+    check("system menu entries", not missing, f"missing: {', '.join(missing)}" if missing else ", ".join(labels))
 
 
 def flat(path):
@@ -142,6 +198,8 @@ def uninstalled(before_path):
             diff.append(f"{k}: {before.get(k)} -> {after.get(k)}")
     check("settings back as before", not diff, "; ".join(diff[:6]) or "identical")
     leftovers = [p for p in (os.path.join(HOME, ".themes/WhiteSur-Light-soft"), os.path.join(EXT, "unite@hardpixel.eu"),
+                             os.path.join(HOME, ".local/share/icons/MacTahoe-Frosted-Light"),
+                             os.path.join(HOME, ".local/share/icons/MacTahoe-Frosted-Dark"),
                              os.path.join(HOME, ".local/share/backgrounds/macstyle")) if os.path.exists(p)]
     check("files removed", not leftovers, ", ".join(leftovers) or "none left")
     zshrc = os.path.join(HOME, ".zshrc")
@@ -150,5 +208,5 @@ def uninstalled(before_path):
 
 if __name__ == "__main__":
     mode = sys.argv[1]
-    {"installed": installed, "extensions": extensions, "uninstalled": lambda: uninstalled(sys.argv[2])}[mode]()
+    {"installed": installed, "extensions": extensions, "frosted": lambda: frosted(sys.argv[2]), "uninstalled": lambda: uninstalled(sys.argv[2])}[mode]()
     sys.exit(failures)

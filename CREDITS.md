@@ -33,12 +33,13 @@ These are copied from the projects below. [extensions/](extensions/) holds copie
 | Unite | <https://github.com/hardpixel/unite-shell> | 85, changed | GPL-3.0 |
 | User Themes | <https://gitlab.gnome.org/GNOME/gnome-shell-extensions> | 50.4 (GNOME 50), 51.0 (GNOME 51) | GPL-2.0-or-later |
 | Downloads Fan | this repository (our own) | 0.3 | GPL-2.0-or-later |
+| System Menu (GNOME 43 and 44) | this repository (our own) | 0.1 | GPL-3.0-or-later |
 
 Two more extensions come from Fedora packages and are not in this repository: Apps Menu (`gnome-shell-extension-apps-menu`) and Background Logo (`gnome-shell-extension-background-logo`).
 
 ### Our changes
 
-- **AppMenu** ([patches/appmenu-v15-real-menus.patch](patches/appmenu-v15-real-menus.patch)): shows an app's real menus in the top bar. That covers apps that publish them over DBusMenu (VS Code, Chrome, Firefox) and GTK apps that publish their menu bar (LibreOffice and others). Entries are built only when a menu opens, so the bar stays fast. A second patch ([patches/appmenu-v15-gnome51.patch](patches/appmenu-v15-gnome51.patch)) makes it run on GNOME 51 as well as 50.
+- **AppMenu** ([patches/appmenu-v15-real-menus.patch](patches/appmenu-v15-real-menus.patch)): shows an app's real menus in the top bar. That covers apps that publish them over DBusMenu (VS Code, Chrome, Firefox) and GTK apps that publish their menu bar (LibreOffice and others). Entries are built only when a menu opens, so the bar stays fast. A second patch ([patches/appmenu-v15-gnome51.patch](patches/appmenu-v15-gnome51.patch)) makes it run on GNOME 51 as well as 50. A third ([patches/appmenu-v15-system-menu.patch](patches/appmenu-v15-system-menu.patch)) is for its system menu: About This System opens the right page of Settings on GNOME 46 and newer, and Software and Force Quit try other apps too, with a message if none is installed.
 - **Dash2Dock Motion** ([patches/dash2dock-motion-local.diff](patches/dash2dock-motion-local.diff)): a guard for logout, a lighter dock shadow in light mode, and the icon theme's full-colour Launchpad icon on the Show Applications button. (Dash to Dock's own fix for a crash at logout, which we used to add, is now part of the project.)
 - **Multi Monitors Bar** ([patches/multi-monitors-bar-v62.patch](patches/multi-monitors-bar-v62.patch)): the second monitor's bar copies the main bar. It shows the same items in the same order, Unite's window buttons work on it, and it gets the same blur. The overview on the second monitor is laid out like the one on the main monitor. At login it waits for GNOME's startup animation to end before it reads the overview's dash.
 - **Rounded Window Corners Reborn** ([patches/rwc-v25-local.diff](patches/rwc-v25-local.diff) for GNOME 50, [patches/rwc-v26-local.diff](patches/rwc-v26-local.diff) for GNOME 51): a window minimized while the overview was open gets its rounded corners back when it returns.
@@ -63,7 +64,7 @@ The choice of widgets and the frosted icon generator come from **macOS Tahoe Dot
 | Launcher (MacTahoe Liquid KDE) by Lester Cordero Murillo, based on TahoeLauncher by EliverLara | <https://github.com/lestercorderomurillo/macos-tahoe-liquid-kde>, <https://github.com/EliverLara/TahoeLauncher> | not given | GPL-3.0 (see below) |
 
 - **The launcher's licence**: its `metadata.json` and the project it comes from say GPL-3.0, and TahoeLauncher's README says GPLv3, while TahoeLauncher's licence file, kept with the launcher, is [GPL-2.0](kde/plasmoids/org.kde.mac-tahoe-liquid-kde.launcher/LICENSE-TahoeLauncher). The ten launcher files whose TahoeLauncher originals have a licence notice are GPL-2.0-or-later, which allows GPL-3.0; the others have none. Those ten notices, missing from the copy macstyle got, are back as they are in TahoeLauncher. They name Weng Xuetian, Eike Hein, Aurélien Gâteau, Ivan Cukic, Prateek SU and Friedrich Schriewer. Lester Cordero Murillo's own changes: Copyright (C) 2026 Lester Cordero Murillo.
-- **Frosted icon generator** ([kde/frosted-icons/](kde/frosted-icons/)): the `convert` package, `frostify.py` and their tests, from `tahoe-dotfiles`, unchanged. Its Finder icons are drawn from the MacTahoe icon theme (GPL-3.0). With `--frosted-icons`, the install runs it on the MacTahoe icons, which are GPL-3.0, so the icons it makes are too. macstyle makes the dark set from `MacTahoe-dark` and never writes over the MacTahoe themes.
+- **Frosted icon generator** ([lib/frosted-icons/](lib/frosted-icons/)): the `convert` package, `frostify.py` and their tests, from `tahoe-dotfiles`, unchanged. Its Finder icons are drawn from the MacTahoe icon theme (GPL-3.0). With `--frosted-icons`, the install runs it on the MacTahoe icons, which are GPL-3.0, so the icons it makes are too. macstyle makes the dark set from `MacTahoe-dark` and never writes over the MacTahoe themes.
 
 ## Wallpapers
 
@@ -82,7 +83,7 @@ The day and night pictures were scaled and cropped from 5120×2880 PNG to 3840×
 
 ## macstyle's own code
 
-`install.sh`, `uninstall.sh`, [lib/](lib/), [bin/](bin/), [libexec/](libexec/), [systemd/](systemd/), [settings/](settings/), [terminal/](terminal/) (except `p10k-base.zsh`, see above), [windows/](windows/), [tests/](tests/) and the Downloads Fan extension are macstyle's own, under the GNU General Public License 3.0 ([LICENSE](LICENSE)). The Downloads Fan files are marked GPL-2.0-or-later, which allows GPL-3.0.
+`install.sh`, `uninstall.sh`, [lib/](lib/) (except `frosted-icons`, see above), [bin/](bin/), [libexec/](libexec/), [systemd/](systemd/), [settings/](settings/), [terminal/](terminal/) (except `p10k-base.zsh`, see above), [windows/](windows/), [tests/](tests/) and the Downloads Fan and System Menu extensions are macstyle's own, under the GNU General Public License 3.0 ([LICENSE](LICENSE)). The Downloads Fan files are marked GPL-2.0-or-later, which allows GPL-3.0.
 
 ## Not included
 

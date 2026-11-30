@@ -44,6 +44,26 @@ icons() {
     fi
 }
 
+# Frosted-glass copies of the MacTahoe icons, under their own names: the MacTahoe themes stay as
+# they are. Light and dark mode each use their own.
+frosted_icons() {
+    [[ $FROSTED = 1 ]] || return 0
+    step "Frosted-glass icons (about a minute)"
+    local mode theme src tmp
+    tmp="$(mktemp -d)"
+    # Each from its own side: MacTahoe-dark has the light toolbar and tray icons dark panels need
+    for mode in light frosted-dark; do
+        theme=MacTahoe-Frosted-Light src=MacTahoe-light
+        [[ $mode = frosted-dark ]] && theme=MacTahoe-Frosted-Dark src=MacTahoe-dark
+        python3 -B "$REPO/lib/frosted-icons/frostify.py" --src "$ICONS_DIR/$src" --dest "$tmp/$theme" \
+            --mode "$mode" --no-cache >"$tmp/$theme.log" 2>&1 ||
+            { tail -n 15 "$tmp/$theme.log" >&2; die "could not make the $theme icons (see above)."; }
+        put "$tmp/$theme" "$ICONS_DIR/$theme"
+    done
+    rm -rf -- "$tmp"
+    ok "MacTahoe-Frosted-Light and MacTahoe-Frosted-Dark"
+}
+
 # zsh with the round-pill prompt: the font, fastfetch, lsd, Powerlevel10k and the ~/.zshrc block.
 # The caller has checked that zsh is installed and the terminal step is wanted.
 terminal_shell() {

@@ -68,8 +68,10 @@ export XDG_CURRENT_DESKTOP=GNOME XDG_SESSION_TYPE=wayland XDG_RUNTIME_DIR="/run/
 gsettings set org.gnome.desktop.interface color-scheme default
 gsettings set org.gnome.shell welcome-dialog-last-shown-version '999'   # no welcome tour in the screenshots
 dconf dump / > /tmp/before.ini
-./install.sh --yes --frosted-icons   # a KDE-only option: GNOME goes on without it
+./install.sh --yes
 python3 tests/verify.py installed /tmp/before.ini
+./install.sh --yes --frosted-icons   # a second run, now with the frosted icons
+python3 tests/verify.py frosted light
 
 # GNOME Shell, headless, with every enabled extension: each must load (state ACTIVE)
 gnome-shell --headless --unsafe-mode --virtual-monitor 1440x900 > /tmp/shell.log 2>&1 &
@@ -89,6 +91,7 @@ gsettings set org.gnome.desktop.interface color-scheme prefer-dark
 sh "$HOME/.local/bin/macstyle-darkswitch" >/dev/null 2>&1 &
 switch=$!
 sleep 6
+python3 tests/verify.py frosted dark || ext_status=$?
 kill "$switch" 2>/dev/null || true
 gdbus call --session --dest org.gnome.Shell.Screenshot --object-path /org/gnome/Shell/Screenshot \
     --method org.gnome.Shell.Screenshot.Screenshot false false /tmp/desktop-dark.png >/dev/null || true

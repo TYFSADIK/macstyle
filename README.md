@@ -39,7 +39,7 @@ Then **log out and log back in**: GNOME starts new extensions only at login. Ins
 | Ubuntu 26.04 LTS, 26.10 | 50, 51 | everything; Ubuntu Dock is switched off |
 | Ubuntu 24.04 LTS | 46 | the theme is built for GNOME 46 |
 | Debian 13 | 48 | Ptyxis is installed as the terminal (Console cannot be styled) |
-| Debian 12 | 43 | no top-bar app menus (AppMenu needs GNOME 45); the theme is built for GNOME 43 |
+| Debian 12 | 43 | the system menu, but no top-bar app menus (AppMenu needs GNOME 45); the theme is built for GNOME 43 |
 
 Any GNOME from 43 up works: for each extension, the install uses the bundled copy if it declares your GNOME version, otherwise downloads the release made for it, and skips it with a message if there is none. Nothing made for another version is ever switched on.
 
@@ -86,6 +86,7 @@ It copies macstyle to `C:\Program Files\macstyle`, sets the folder and drive ico
 - The top bar shows the menus of the app you are using (File, Edit, View...), for VS Code, Chrome, Firefox, LibreOffice and other apps that publish their menus (GNOME 45 and newer).
 - Maximize a window and its close, minimize and maximize buttons move into the top bar.
 - Window buttons sit on the left, as on a Mac.
+- Click the logo at the top left for a system menu like the Apple menu: About This System, System Settings, Software, Force Quit, Sleep, Restart, Shut Down, Lock Screen and Log Out. It is part of AppMenu; on GNOME 43 and 44, where AppMenu does not run, macstyle's own small System Menu extension has it.
 - Apps you install later follow too: a small background service sets up every Chromium or Electron app (Chrome, Brave, VS Code, Discord...) when it is installed or updated.
 
 #### A dock that magnifies
@@ -105,6 +106,8 @@ Click **Downloads** in the dock and your newest files fan out, with thumbnails (
 | Light | Dark |
 |---|---|
 | ![The desktop with Dark Style off](docs/screenshots/light.jpg) | ![The desktop with Dark Style on](docs/screenshots/dark.jpg) |
+
+With `./install.sh --frosted-icons`, the icons are frosted glass, in light and dark; run `./install.sh` without it to go back to the normal ones.
 
 Turn on **Dark Style** in Quick Settings and apps, top bar, dock, icons, window shadows, the terminal and the wallpaper all follow (each wallpaper has a day and a night picture).
 
@@ -158,7 +161,7 @@ Windows cannot move an app's own window buttons or put its menus in the top bar:
 
 ## What the install changes
 
-**Linux.** Everything goes into your home folder, except the packages and one Firefox setting: GNOME extensions in `~/.local/share/gnome-shell/extensions`; WhiteSur themes in `~/.themes`; MacTahoe icons and cursor in `~/.local/share/icons`; wallpapers; two small background services (systemd user units: `macstyle-darkswitch` follows Dark Style, `macstyle-appfollow` sets up Chromium and Electron apps); launcher copies so Chromium, Electron apps and Firefox run as X11 apps whose menus reach the top bar; a Firefox default in `/etc/firefox/policies/policies.json` (Debian's Firefox ESR: `/usr/lib/firefox-esr/distribution/policies.json`); for the terminal, two marked blocks in `~/.zshrc` and configs in `~/.config`. Your login shell does not change: the terminal app runs zsh.
+**Linux.** Everything goes into your home folder, except the packages and one Firefox setting: GNOME extensions in `~/.local/share/gnome-shell/extensions`; WhiteSur themes in `~/.themes`; MacTahoe icons and cursor (and the frosted icons, if you ask for them) in `~/.local/share/icons`; wallpapers; two small background services (systemd user units: `macstyle-darkswitch` follows Dark Style, `macstyle-appfollow` sets up Chromium and Electron apps); launcher copies so Chromium, Electron apps and Firefox run as X11 apps whose menus reach the top bar; a Firefox default in `/etc/firefox/policies/policies.json` (Debian's Firefox ESR: `/usr/lib/firefox-esr/distribution/policies.json`); for the terminal, two marked blocks in `~/.zshrc` and configs in `~/.config`. Your login shell does not change: the terminal app runs zsh.
 
 Packages: the top-bar menu libraries (libdbusmenu), the Apps Menu extension, Sushi (Quick Look), and for the terminal zsh, zsh-autosuggestions, zsh-syntax-highlighting, fzf, zoxide, fastfetch and lsd (downloaded from their projects where the distribution does not package them). GNOME 47 and older also get `sassc` to build the theme.
 
@@ -180,7 +183,7 @@ Before changing anything, the first run saves your settings and every file it re
 | | `-NoKeyboard` | No Mac shortcuts with Alt. |
 | | `-WindowButtons` | Also draw Mac window buttons at the top left of app windows (see above). |
 | | `-NoAdmin` | Skip the step that needs administrator (every folder, the C: drive, shared shortcuts). |
-| `--frosted-icons` | | KDE Plasma only: frosted-glass icons, light and dark. |
+| `--frosted-icons` | | Frosted-glass icons, light and dark, on GNOME and KDE Plasma. |
 | `--force` | | Run on a distribution that is not Fedora, Ubuntu or Debian. |
 
 ## Uninstall

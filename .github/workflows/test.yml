@@ -16,7 +16,7 @@ jobs:
       - name: Python
         run: python3 -m py_compile lib/*.py tests/verify.py tests/verify-kde.py
       - name: Frosted icons (unit tests)
-        run: python3 kde/frosted-icons/tests/test_convert.py
+        run: python3 lib/frosted-icons/tests/test_convert.py
 
   linux:
     strategy:

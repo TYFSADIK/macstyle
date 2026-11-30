@@ -1,0 +1,44 @@
+--- a/appmenu@ChathurangaBW.github.io/actions/fileActions.js
++++ b/appmenu@ChathurangaBW.github.io/actions/fileActions.js
+@@ -1,5 +1,7 @@
+ import GLib from 'gi://GLib';
+ import Gio from 'gi://Gio';
++import * as Config from 'resource:///org/gnome/shell/misc/config.js';
++import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+ import * as Logger from '../logger.js';
+ 
+ const HOME = GLib.get_home_dir();
+@@ -12,6 +14,18 @@
+         Logger.error(`Failed to launch ${argv[0]}: ${e}`);
+     }
+ }
++
++// Start the first of these commands that is installed; say so if none is.
++function launchFirst(name, ...commands) {
++    const argv = commands.find(c => GLib.find_program_in_path(c[0]));
++    if (argv)
++        launch(argv);
++    else
++        Main.notify(name, `Not installed: ${commands.map(c => c[0]).join(', ')}`);
++}
++
++// Settings has its About page under System since GNOME 46.
++const ABOUT = parseInt(Config.PACKAGE_VERSION) >= 46 ? ['system', 'about'] : ['about'];
+ 
+ function openPath(path) {
+     launch(['xdg-open', path]);
+@@ -156,11 +170,11 @@
+ 
+ export const fileActions = {
+     // Apple Menu
+-    'about-this-mac': () => launch(['gnome-control-center', 'about']),
++    'about-this-mac': () => launchFirst('About This System', ['gnome-control-center', ...ABOUT]),
+     'system-settings': () => launch(['gnome-control-center']),
+-    'app-store': () => launch(['gnome-software']),
++    'app-store': () => launchFirst('Software', ['gnome-software'], ['snap-store']),
+     'recent-items': () => openPath('recent:///'),
+-    'force-quit': () => launch(['gnome-system-monitor']),
++    'force-quit': () => launchFirst('Force Quit', ['gnome-system-monitor'], ['resources'], ['missioncenter']),
+     'sleep': () => launch(['systemctl', 'suspend']),
+     'restart': () => launch(['gnome-session-quit', '--reboot']),
+     'shut-down': () => launch(['gnome-session-quit', '--power-off']),

@@ -297,13 +297,8 @@ look() {
 }
 
 logo_icon() {   # the distribution's logo for the top-left menu, if an icon theme has it
-    local name="distributor-logo-$DISTRO_ID"
-    if compgen -G "/usr/share/icons/*/*/apps/$name.*" >/dev/null || compgen -G "/usr/share/icons/*/scalable/*/$name.*" >/dev/null ||
-        compgen -G "/usr/share/pixmaps/$name.*" >/dev/null; then
-        echo "$name"
-    else
-        echo start-here-kde-symbolic
-    fi
+    local name; name="$(distro_logo /usr/share/icons /usr/share/pixmaps)"
+    echo "${name:-start-here-kde-symbolic}"
 }
 
 layout() {

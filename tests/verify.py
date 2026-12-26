@@ -117,6 +117,7 @@ def extensions():
     states = {u: shell_state(u) for u in enabled}
     running = [u for u in enabled if states[u] is not None]
     check("GNOME Shell sees the extensions", len(running) >= 8, f"{len(running)} of {len(enabled)} enabled")
+    check("the Apps menu is there", states.get("apps-menu@gnome-shell-extensions.gcampax.github.com") == 1)
     bad = []
     for u in enabled:
         state = states.get(u)

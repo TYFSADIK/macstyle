@@ -424,10 +424,8 @@ settings() {
     step "Settings"
     dconf load / < "$REPO/settings/extensions.dconf"
     # The top bar's menu shows this distribution's logo
-    local logo=start-here-symbolic
-    if [[ -n "$(find /usr/share/icons /usr/share/pixmaps "$ICONS_DIR" -name "distributor-logo-$DISTRO_ID*" -print -quit 2>/dev/null)" ]]; then
-        logo="distributor-logo-$DISTRO_ID"
-    fi
+    local logo; logo="$(distro_logo /usr/share/icons /usr/share/pixmaps "$ICONS_DIR")"
+    logo="${logo:-start-here-symbolic}"
     dconf write /org/gnome/shell/extensions/appmenu/menu-icon "'$logo'"
     local dock; dock="$(chosen_dock)"
     if [[ "$dock" = dash-to-dock@micxgx.gmail.com ]]; then

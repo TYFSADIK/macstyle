@@ -4,7 +4,7 @@
 # Fedora uses dnf; Debian, Ubuntu and their relatives use apt; Arch and its relatives pacman;
 # openSUSE zypper. Package names differ, so every list below exists once per family.
 
-DISTRO_ID="" DISTRO_NAME="" DISTRO_FAMILY="" DISTRO_VERSION=""
+DISTRO_ID="" DISTRO_NAME="" DISTRO_FAMILY="" DISTRO_VERSION="" DISTRO_LOGO=""
 DISTRO_READONLY=0   # 1: the system comes as an image (Silverblue, Bazzite, SteamOS, Aeon...)
 SUPPORTED_DISTROS="Fedora, Ubuntu, Debian, Arch and openSUSE (and distributions made from them)"
 
@@ -13,10 +13,11 @@ detect_distro() {
     local osr=()
     # shellcheck source=/dev/null
     mapfile -t osr < <(. /etc/os-release 2>/dev/null
-        printf '%s\n' "${ID:-unknown}" "${ID_LIKE:-}" "${PRETTY_NAME:-${ID:-unknown}}" "${VERSION_ID:-}")
+        printf '%s\n' "${ID:-unknown}" "${ID_LIKE:-}" "${PRETTY_NAME:-${ID:-unknown}}" "${VERSION_ID:-}" "${LOGO:-}")
     DISTRO_ID="${osr[0]:-unknown}"
     DISTRO_NAME="${osr[2]:-$DISTRO_ID}"
     DISTRO_VERSION="${osr[3]:-}"
+    DISTRO_LOGO="${osr[4]:-}"
     case " $DISTRO_ID ${osr[1]:-} " in
         *" fedora "*) DISTRO_FAMILY=fedora ;;
         *" debian "* | *" ubuntu "*) DISTRO_FAMILY=debian ;;
@@ -30,6 +31,18 @@ detect_distro() {
         [[ ",$(findmnt -n -o OPTIONS --target /usr 2>/dev/null || true)," == *,ro,* ]]; then
         DISTRO_READONLY=1
     fi
+}
+
+# The icon name of this distribution's logo, if one of the FOLDERs has it: the usual name, or the one
+# os-release gives (openSUSE: distributor-logo-Tumbleweed). Prints nothing if there is none.
+distro_logo() {
+    local name
+    for name in "distributor-logo-$DISTRO_ID" ${DISTRO_LOGO:+"$DISTRO_LOGO"}; do
+        if [[ -n "$(find "$@" -name "$name.*" -print -quit 2>/dev/null)" ]]; then
+            echo "$name"
+            return 0
+        fi
+    done
 }
 
 # On an image-based system: say how to add the packages (the arguments), which install.sh cannot do.
@@ -56,7 +69,7 @@ desktop_packages() {
         fedora) echo libdbusmenu libdbusmenu-gtk3 gnome-shell-extension-apps-menu gnome-shell-extension-background-logo sushi ;;
         debian) echo libdbusmenu-glib4 libdbusmenu-gtk3-4 gnome-shell-extensions gnome-menus gnome-sushi dconf-cli librsvg2-common ;;
         arch) echo libdbusmenu-glib libdbusmenu-gtk3 gnome-shell-extensions gnome-menus sushi dconf librsvg ;;
-        suse) echo libdbusmenu-glib4 libdbusmenu-gtk3-4 typelib-1_0-Dbusmenu-0_4 gnome-shell-extensions-common gnome-menus typelib-1_0-GMenu-3_0 sushi dconf gsettings-backend-dconf ;;
+        suse) echo libdbusmenu-glib4 libdbusmenu-gtk3-4 typelib-1_0-Dbusmenu-0_4 gnome-shell-classic gnome-menus typelib-1_0-GMenu-3_0 sushi dconf gsettings-backend-dconf distribution-logos-openSUSE-icons ;;
     esac
 }
 
@@ -66,7 +79,7 @@ kde_packages() {
         fedora) echo kvantum glib2 ;;
         debian) echo qt6-style-kvantum libglib2.0-bin ;;
         arch) echo kvantum glib2 ;;
-        suse) echo kvantum-qt6 kvantum-manager glib2-tools ;;
+        suse) echo kvantum-qt6 kvantum-manager glib2-tools distribution-logos-openSUSE-icons ;;
     esac
 }
 

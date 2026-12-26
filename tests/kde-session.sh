@@ -46,6 +46,13 @@ sleep 5
 status=0
 python3 tests/verify-kde.py installed || status=1
 python3 tests/zsh-check.py || status=1
+# A second run keeps the pinned apps: a list of your own, then none
+for pins in applications:org.kde.konsole.desktop,applications:systemsettings.desktop ""; do
+    python3 tests/verify-kde.py pin "$pins"
+    ./install.sh --yes --frosted-icons > /tmp/again.log 2>&1 || { tail -n 20 /tmp/again.log; status=1; }
+    sleep 3
+    python3 tests/verify-kde.py pinned "$pins" || status=1
+done
 
 QT_FORCE_STDERR_LOGGING=1 plasma-apply-lookandfeel -a com.github.vinceliuice.MacTahoe-Dark 2>&1 | grep -v xrdb || true
 sh ~/.local/bin/macstyle-kde-darkswitch   # what its systemd path unit does at a real login

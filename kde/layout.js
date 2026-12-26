@@ -3,6 +3,16 @@
 // ./uninstall.sh. @LOGO@, @DECORATION@, @LAUNCHERS@ and @WALLPAPER@ are
 // filled in by the install.
 
+// A run after an update keeps the apps pinned in the macstyle dock, also when there are none
+var pinned = "@LAUNCHERS@";
+panels().forEach(function (p) {
+    if (p.widgets("org.kde.mac-tahoe-liquid-kde.launcher").length === 0) return;
+    p.widgets("org.kde.plasma.icontasks").forEach(function (w) {
+        w.currentConfigGroup = ["General"];
+        pinned = String(w.readConfig("launchers", pinned));
+    });
+});
+
 panels().forEach(function (p) { p.remove(); });
 
 // Top bar: the menu of the computer, a maximized window's buttons, the menus of the app in front,
@@ -79,7 +89,7 @@ launcher.writeConfig("global", "Alt+F1");
 
 var tasks = dock.addWidget("org.kde.plasma.icontasks");
 tasks.currentConfigGroup = ["General"];
-tasks.writeConfig("launchers", "@LAUNCHERS@");
+tasks.writeConfig("launchers", pinned);
 tasks.writeConfig("showOnlyCurrentDesktop", false);
 tasks.writeConfig("showOnlyCurrentActivity", false);
 tasks.writeConfig("indicateAudioStreams", true);

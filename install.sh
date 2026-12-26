@@ -458,8 +458,11 @@ settings() {
     for c in "${CONFLICTING_EXTENSIONS[@]}"; do [[ "$c" = "$dock" ]] || conflicts+=("$c"); done
     gsettings set org.gnome.shell disable-user-extensions false
     python3 -I "$REPO/lib/dconf-tool.py" enable "${uuids[@]}" "${pkgext[@]}" --disable "${conflicts[@]}"
-    python3 -I "$REPO/lib/dconf-tool.py" add-favorite downloads-folder.desktop
-    ok "extensions switched on (they start at your next login); Downloads added to the dock"
+    if [[ ! -e "$STATE/downloads-pinned" ]]; then   # once: if you unpin it, it stays unpinned
+        python3 -I "$REPO/lib/dconf-tool.py" add-favorite downloads-folder.desktop
+        touch "$STATE/downloads-pinned"
+    fi
+    ok "extensions switched on (they start at your next login); Downloads is in the dock unless you unpinned it"
 }
 
 apps() {

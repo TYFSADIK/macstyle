@@ -2,6 +2,8 @@
 
     verify-kde.py snapshot FILE       record every file under ~/.config, ~/.local/share and ~ dotfiles
     verify-kde.py installed           the theme, the window buttons, the panels, Konsole
+    verify-kde.py pin APPS            pin these apps in the dock (a list with commas, or "")
+    verify-kde.py pinned APPS         after a second install: they are still the pinned ones
     verify-kde.py dark                after switching to MacTahoe Dark: Konsole follows
     verify-kde.py uninstalled FILE    every file as in the snapshot (Plasma not running)
     verify-kde.py panels-back         Plasma started again, with its own panels
@@ -87,6 +89,15 @@ def main():
     if what == "snapshot":
         json.dump(snapshot(), open(sys.argv[2], "w"))
         return 0
+    if what in ("pin", "pinned"):
+        js = """panels().forEach(function (p) { p.widgets("org.kde.plasma.icontasks").forEach(function (w) {
+            w.currentConfigGroup = ["General"]; %s }); });"""
+        if what == "pin":
+            plasma(js % ('w.writeConfig("launchers", "%s"); w.reloadConfig();' % sys.argv[2]))
+            return 0
+        now = plasma(js % 'print("[" + w.readConfig("launchers", "unset") + "]");').strip()
+        check("a second run keeps the pinned apps", now == f"[{sys.argv[2]}]", now)
+        return 0 if all(results) else 1
     if what == "installed":
         check("global theme", kread("kdeglobals", "KDE", "LookAndFeelPackage").startswith("com.github.vinceliuice.MacTahoe-"),
               kread("kdeglobals", "KDE", "LookAndFeelPackage"))

@@ -81,8 +81,12 @@ dconf dump / > /tmp/before.ini
 python3 tests/verify.py installed /tmp/before.ini
 ext_status=0   # go on after a failed check: the uninstall must be checked too
 python3 tests/zsh-check.py || ext_status=$?
+gsettings set org.gnome.shell favorite-apps "['org.gnome.Nautilus.desktop']"   # Downloads unpinned
 ./install.sh --yes --frosted-icons   # a second run, now with the frosted icons
 python3 tests/verify.py frosted light
+pins="$(gsettings get org.gnome.shell favorite-apps)"
+if [ "$pins" = "['org.gnome.Nautilus.desktop']" ]; then echo "PASS  a second run keeps the pinned apps"
+else echo "FAIL  a second run changed the pinned apps: $pins"; ext_status=1; fi
 
 # GNOME Shell, headless, with every enabled extension: each must load (state ACTIVE)
 gnome-shell --headless --unsafe-mode --virtual-monitor 1440x900 > /tmp/shell.log 2>&1 &

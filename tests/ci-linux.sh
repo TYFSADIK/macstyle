@@ -81,11 +81,15 @@ dconf dump / > /tmp/before.ini
 python3 tests/verify.py installed /tmp/before.ini
 ext_status=0   # go on after a failed check: the uninstall must be checked too
 python3 tests/zsh-check.py || ext_status=$?
-gsettings set org.gnome.shell favorite-apps "['org.gnome.Nautilus.desktop']"   # Downloads unpinned
+# Downloads unpinned; the terminal, which is installed on every image, so that the dock has an icon
+app=org.gnome.Terminal.desktop
+[ -f /usr/share/applications/org.gnome.Ptyxis.desktop ] && app=org.gnome.Ptyxis.desktop
+[ -f "/usr/share/applications/$app" ] || { echo "FAIL  no terminal to pin"; ext_status=1; }
+gsettings set org.gnome.shell favorite-apps "['$app']"
 ./install.sh --yes --frosted-icons   # a second run, now with the frosted icons
 python3 tests/verify.py frosted light
 pins="$(gsettings get org.gnome.shell favorite-apps)"
-if [ "$pins" = "['org.gnome.Nautilus.desktop']" ]; then echo "PASS  a second run keeps the pinned apps"
+if [ "$pins" = "['$app']" ]; then echo "PASS  a second run keeps the pinned apps"
 else echo "FAIL  a second run changed the pinned apps: $pins"; ext_status=1; fi
 
 # GNOME Shell, headless, with every enabled extension: each must load (state ACTIVE)

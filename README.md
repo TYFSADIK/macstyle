@@ -206,16 +206,19 @@ It brings back the settings and files saved by the first install, removes what t
 
 Every push installs macstyle on Fedora 43, 44 and 45, Ubuntu 24.04 and 26.04, Debian 12 and 13, Arch and openSUSE Tumbleweed (GNOME), Fedora 43 and 44, Ubuntu 26.04, Debian 13, Arch and openSUSE Tumbleweed (KDE Plasma), and Windows Server 2025, in CI ([tests/](tests/)). On Linux it opens zsh and checks that the prompt, the suggestions, the history search and the coloured commands load without an error, starts GNOME Shell (headless) and checks that every switched-on extension is running, takes a screenshot, uninstalls, and checks that the settings are back exactly as they were. On Windows it checks the fonts, cursor, wallpaper, dark-mode watcher, the top bar and dock layout, folder icons, PowerShell profiles, prompt and Windows Terminal profile, uninstalls and checks the registry, the folders and Seelen UI's settings are back. The Windows edition is also tried on a real Windows 11 laptop (build 26300) before a release.
 
-![The macstyle desktop on Fedora 44 and 43, Ubuntu 26.04 and 24.04, and Debian 13 and 12, each with the top bar and the dock, as captured by CI](docs/screenshots/tested.jpg)
+![The macstyle desktop on Fedora 45, 44 and 43, Ubuntu 26.04 and 24.04, Arch Linux, Debian 13 and 12, and openSUSE Tumbleweed, each with the top bar and the dock, as captured by the install test](docs/screenshots/tested.jpg)
 
 | | GNOME | Extensions running | Dock |
 |---|---|---|---|
+| Fedora 45 | 51 | 19 of 19 | Dash2Dock Motion |
 | Fedora 44 | 50 | 19 of 19 | Dash2Dock Motion |
 | Fedora 43 | 49 | 18 of 18 | Dash2Dock Lite |
 | Ubuntu 26.04 | 50 | 18 of 18 | Dash2Dock Motion |
 | Ubuntu 24.04 | 46 | 17 of 17 | Dash2Dock Lite |
 | Debian 13 | 48 | 17 of 17 | Dash2Dock Lite |
 | Debian 12 | 43 | 12 of 12 | Dash2Dock Lite |
+| Arch Linux | 51 | 18 of 18 | Dash2Dock Motion |
+| openSUSE Tumbleweed | 51 | 18 of 18 | Dash2Dock Motion |
 
 Each one uninstalls back to the same settings it started with. The screenshots come from a headless GNOME Shell in a container; they show the top bar and the dock, not a live login with apps open.
 

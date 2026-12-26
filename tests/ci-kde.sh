@@ -30,7 +30,7 @@ case " $ID ${ID_LIKE:-} " in
             xorg-xwayland libcap which findutils gawk procps-ng xz >/dev/null
         ;;
     *" suse "*)
-        zypper -n -q install --no-recommends plasma6-workspace plasma6-desktop kwin6 konsole dbus-1 dbus-1-daemon glib2-tools \
+        zypper -n -q install --force-resolution --no-recommends plasma6-workspace plasma6-desktop kwin6 konsole dbus-1 dbus-1-daemon glib2-tools \
             python3 curl tar gzip git-core sudo Mesa-dri xwayland libcap-progs which findutils gawk procps xz shadow \
             util-linux ca-certificates-mozilla >/dev/null
         ;;

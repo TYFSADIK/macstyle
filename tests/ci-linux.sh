@@ -32,7 +32,7 @@ case " $ID ${ID_LIKE:-} " in
             findutils gawk procps-ng xorg-xwayland python-dbusmock xz >/dev/null
         ;;
     *" suse "*)
-        zypper -n -q install --no-recommends gnome-shell dconf gsettings-backend-dconf dbus-1 dbus-1-daemon python3 curl tar gzip git-core sudo Mesa-dri \
+        zypper -n -q install --force-resolution --no-recommends gnome-shell dconf gsettings-backend-dconf dbus-1 dbus-1-daemon python3 curl tar gzip git-core sudo Mesa-dri \
             ptyxis MozillaFirefox glib2-tools which findutils gawk procps xwayland python3-python-dbusmock xz shadow \
             util-linux ca-certificates-mozilla >/dev/null
         ;;

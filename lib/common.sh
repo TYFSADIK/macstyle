@@ -75,7 +75,7 @@ edition_installed() {
 # them. Takes those out again; only paths the install recorded itself.
 remove_misplaced() {
     local os path rest="" found=0
-    # shellcheck disable=SC1091
+    # shellcheck source=/dev/null
     os="$(. /etc/os-release 2>/dev/null; printf '%s' "${NAME:-}")"
     [[ -n "$os" && "$os" != "$NAME" && -f "$INSTALLED" ]] || return 0
     while IFS= read -r path; do

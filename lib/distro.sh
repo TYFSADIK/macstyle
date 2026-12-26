@@ -11,7 +11,7 @@ SUPPORTED_DISTROS="Fedora, Ubuntu, Debian, Arch and openSUSE (and distributions 
 detect_distro() {
     # In a subshell: the file sets NAME, VERSION and more, and NAME is macstyle's own (common.sh)
     local osr=()
-    # shellcheck disable=SC1091
+    # shellcheck source=/dev/null
     mapfile -t osr < <(. /etc/os-release 2>/dev/null
         printf '%s\n' "${ID:-unknown}" "${ID_LIKE:-}" "${PRETTY_NAME:-${ID:-unknown}}" "${VERSION_ID:-}")
     DISTRO_ID="${osr[0]:-unknown}"

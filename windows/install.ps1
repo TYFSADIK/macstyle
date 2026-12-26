@@ -638,7 +638,7 @@ function Set-PowerToysOnlySearch {
     $settings = Join-Path $env:LOCALAPPDATA 'Microsoft\PowerToys\settings.json'
     if (-not (Test-Path $settings)) { return }
     Save-File $settings
-    $s = Get-Content -Raw $settings | ConvertFrom-Json
+    $s = Read-Text $settings | ConvertFrom-Json
     if (-not $s.PSObject.Properties['enabled']) { return }
     Set-PowerToysLean $s
     [IO.File]::WriteAllText($settings, (ConvertTo-Json -InputObject $s -Depth 30), (New-Object Text.UTF8Encoding $false))
@@ -664,7 +664,7 @@ function Set-MacKeyboard {
     $file = Join-Path $pt 'Keyboard Manager\default.json'
     Save-File $file
     $cfg = $null
-    if (Test-Path $file) { try { $cfg = Get-Content -Raw $file | ConvertFrom-Json } catch { $cfg = $null } }
+    if (Test-Path $file) { try { $cfg = Read-Text $file | ConvertFrom-Json } catch { $cfg = $null } }
     $global = @()
     if ($cfg -and $cfg.PSObject.Properties['remapShortcuts'] -and $cfg.remapShortcuts.PSObject.Properties['global']) {
         $global = @($cfg.remapShortcuts.global | Where-Object { $_ })
@@ -686,7 +686,7 @@ function Set-MacKeyboard {
     $settings = Join-Path $pt 'settings.json'
     Save-File $settings
     $s = New-Object psobject
-    if (Test-Path $settings) { try { $s = Get-Content -Raw $settings | ConvertFrom-Json } catch { $s = New-Object psobject } }
+    if (Test-Path $settings) { try { $s = Read-Text $settings | ConvertFrom-Json } catch { $s = New-Object psobject } }
     if (-not $s.PSObject.Properties['enabled']) { $s | Add-Member -NotePropertyName 'enabled' -NotePropertyValue (New-Object psobject) }
     if ($s.enabled.PSObject.Properties['Keyboard Manager']) { $s.enabled.'Keyboard Manager' = $true }
     else { $s.enabled | Add-Member -NotePropertyName 'Keyboard Manager' -NotePropertyValue $true }
@@ -736,7 +736,7 @@ function Install-Terminal {
     }
 
     # The profile block, in Windows PowerShell's and PowerShell 7's profiles
-    $block = Get-Content -Raw (Join-Path $PSScriptRoot 'terminal\profile.ps1')
+    $block = Read-Text (Join-Path $PSScriptRoot 'terminal\profile.ps1')
     $docs = [Environment]::GetFolderPath('MyDocuments')
     foreach ($p in @((Join-Path $docs 'WindowsPowerShell\Microsoft.PowerShell_profile.ps1'), (Join-Path $docs 'PowerShell\Microsoft.PowerShell_profile.ps1'))) {
         Add-ProfileBlock $p $block
@@ -749,21 +749,22 @@ function Install-Terminal {
     $frag = Join-Path $wtDir 'macstyle.json'
     New-TerminalFragment (Join-Path $Repo 'terminal\macstyle.palette') | Set-Content -Path $frag -Encoding UTF8
     Add-Installed $wtDir
-    $settings = Get-ChildItem -Path (Join-Path $env:LOCALAPPDATA 'Packages') -Filter 'settings.json' -Recurse -ErrorAction SilentlyContinue |
-        Where-Object { $_.FullName -like '*Microsoft.WindowsTerminal*\LocalState\settings.json' } | Select-Object -First 1
-    if ($settings) {
-        Save-File $settings.FullName
-        $text = Get-Content -Raw $settings.FullName
-        if ($text -match '"defaultProfile"\s*:\s*"[^"]*"') {
-            $text = $text -replace '"defaultProfile"\s*:\s*"[^"]*"', ('"defaultProfile": "' + $TerminalProfileGuid + '"')
-        } else {
-            $text = $text -replace '^\s*\{', ('{' + "`n" + '    "defaultProfile": "' + $TerminalProfileGuid + '",')
-        }
-        Set-Content -Path $settings.FullName -Value $text -Encoding UTF8
-        Ok 'Windows Terminal: the macstyle profile opens by default'
-    } else {
-        Ok 'Windows Terminal: the macstyle profile is ready (choose it as default in its settings after the first start)'
+    # (from the Store, its Preview, and installed without the Store)
+    $settings = @(Get-ChildItem -Path (Join-Path $env:LOCALAPPDATA 'Packages\Microsoft.WindowsTerminal*\LocalState\settings.json'),
+        (Join-Path $env:LOCALAPPDATA 'Microsoft\Windows Terminal\settings.json') -ErrorAction SilentlyContinue)
+    $set = 0
+    foreach ($f in $settings) {
+        $text = Read-Text $f.FullName
+        $line = '"defaultProfile": "' + $TerminalProfileGuid + '"'
+        if ($text -match '"defaultProfile"\s*:\s*"[^"]*"') { $new = $text -replace '"defaultProfile"\s*:\s*"[^"]*"', $line }
+        else { $new = $text -replace '^\s*\{', ('{' + "`n    $line,") }
+        if (-not $new.Contains($line)) { continue }   # not a settings file as Windows Terminal writes it
+        Save-File $f.FullName
+        [IO.File]::WriteAllText($f.FullName, $new, (New-Object Text.UTF8Encoding $false))
+        $set++
     }
+    if ($set) { Ok 'Windows Terminal: the macstyle profile opens by default' }
+    else { Ok 'Windows Terminal: the macstyle profile is ready (choose it as default in its settings after the first start)' }
 }
 
 function Write-Finish {

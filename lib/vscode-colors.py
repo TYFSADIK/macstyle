@@ -27,6 +27,7 @@ import sys
 HOME = os.path.expanduser('~')
 CONFIG_HOME = os.environ.get('XDG_CONFIG_HOME') or os.path.join(HOME, '.config')
 APP_DIRS = ['/usr/share/code', '/usr/share/codium', '/usr/share/code-oss', '/usr/lib/code-oss',
+            '/usr/lib/code',   # Arch's own package
             '/opt/visual-studio-code', '/opt/vscodium-bin']
 LIGHT = {
     'modernUI.shellBackground': '#f3f3f5', 'modernUI.inactiveShellBackground': '#f3f3f5',

@@ -27,6 +27,37 @@ def chrome_running(prefs_path):
     return os.path.lexists(os.path.join(profile_root, 'SingletonLock'))
 
 
+def undo_setting(item, what):
+    if not what.startswith('set '):
+        return
+    path, key = item.rsplit('#', 1)
+    value = json.JSONDecoder().raw_decode(what[4:])[0]   # 'set false (new file), DATE'
+    if not os.path.exists(path):
+        return
+    if path.endswith('settings.json'):
+        text = open(path, encoding='utf-8-sig').read()
+        if json.loads(vsc.strip_jsonc(text)).get(key) == value:
+            new = vsc.remove_top_level(text, key)
+            json.loads(vsc.strip_jsonc(new))
+            vsc.write(path, new, os.stat(path).st_mode & 0o7777)
+            print('  %s: %s removed' % (path, key))
+    elif path.endswith('Preferences'):
+        if chrome_running(path):
+            print('  %s: browser open, close it and set "Use system title bar and borders" off by hand' % path)
+            return
+        data = json.load(open(path))
+        section, _, leaf = key.partition('.')
+        if data.get(section, {}).get(leaf) == value:
+            del data[section][leaf]
+            if not data[section]:
+                del data[section]
+            if data:
+                vsc.write(path, json.dumps(data, separators=(',', ':')), os.stat(path).st_mode & 0o7777)
+            else:   # the file held only this setting (made before the browser's first start)
+                os.remove(path)
+            print('  %s: %s removed' % (path, key))
+
+
 def main():
     apps = os.path.join(DATA_HOME, 'applications')
     removed = 0
@@ -44,34 +75,10 @@ def main():
     except (OSError, ValueError):
         return
     for item, what in state.get('settings', {}).items():
-        if not what.startswith('set '):
-            continue
-        path, key = item.rsplit('#', 1)
-        value = json.JSONDecoder().raw_decode(what[4:])[0]   # 'set false (new file), DATE'
-        if not os.path.exists(path):
-            continue
-        if path.endswith('settings.json'):
-            text = open(path, encoding='utf-8-sig').read()
-            if json.loads(vsc.strip_jsonc(text)).get(key) == value:
-                new = vsc.remove_top_level(text, key)
-                json.loads(vsc.strip_jsonc(new))
-                vsc.write(path, new, os.stat(path).st_mode & 0o7777)
-                print('  %s: %s removed' % (path, key))
-        elif path.endswith('Preferences'):
-            if chrome_running(path):
-                print('  %s: browser open, close it and set "Use system title bar and borders" off by hand' % path)
-                continue
-            data = json.load(open(path))
-            section, _, leaf = key.partition('.')
-            if data.get(section, {}).get(leaf) == value:
-                del data[section][leaf]
-                if not data[section]:
-                    del data[section]
-                if data:
-                    vsc.write(path, json.dumps(data, separators=(',', ':')), os.stat(path).st_mode & 0o7777)
-                else:   # the file held only this setting (made before the browser's first start)
-                    os.remove(path)
-                print('  %s: %s removed' % (path, key))
+        try:
+            undo_setting(item, what)
+        except (OSError, ValueError, AttributeError) as e:   # one file that cannot be read: the others still go back
+            print('  %s: left as it is (%s)' % (item, e))
 
 
 if __name__ == '__main__':

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# macstyle: a macOS-like GNOME or KDE Plasma desktop for Fedora, Ubuntu and Debian, in one command.
+# macstyle: a macOS-like GNOME or KDE Plasma desktop for Fedora, Ubuntu, Debian, Arch and openSUSE,
+# in one command.
 # (Inside KDE Plasma it runs kde/install.sh: see there.)
 #
 #   git clone https://github.com/TYFSADIK/macstyle
@@ -74,8 +75,8 @@ preflight() {
         [[ -d "$REPO/$d" ]] || die "$REPO/$d is missing. Run install.sh inside the folder you cloned with git."
     done
     if [[ -z "$DISTRO_FAMILY" ]]; then
-        [[ $FORCE = 1 ]] || die "made for Fedora, Ubuntu and Debian (found: $DISTRO_NAME). Use --force to try anyway."
-        warn "$DISTRO_NAME is not Fedora, Ubuntu or Debian; going on because of --force, without packages"
+        [[ $FORCE = 1 ]] || die "made for $SUPPORTED_DISTROS. Found: $DISTRO_NAME. Use --force to try anyway."
+        warn "$DISTRO_NAME is not one macstyle knows; going on because of --force, without packages"
         PACKAGES_ON=0
     fi
     command -v gnome-shell >/dev/null || die "GNOME Shell is not installed. macstyle needs the GNOME desktop."
@@ -85,13 +86,14 @@ preflight() {
     [[ -d "$REPO/extensions-$GNOME_MAJOR" ]] && GNOME_SET="$GNOME_MAJOR"
     [[ "${XDG_CURRENT_DESKTOP:-}" == *GNOME* && -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]] ||
         die "run it from a terminal inside your GNOME desktop (not over SSH or from a text console)."
-    for c in gsettings python3 gio curl tar; do
+    for c in gsettings python3 gio curl tar awk find; do
         command -v "$c" >/dev/null || die "the command '$c' is missing."
     done
     if ! command -v dconf >/dev/null; then
         [[ $PACKAGES_ON = 1 ]] || die "the command 'dconf' is missing (package dconf-cli); run without --no-packages to install it."
         info "dconf is missing; it is installed with the packages"
     fi
+    check_xz
     ok "$DISTRO_NAME, GNOME Shell $(gnome-shell --version | awk '{print $3}'), ${XDG_SESSION_TYPE:-?} session"
 }
 
@@ -132,6 +134,10 @@ packages() {
     fi
     FIREFOX_BIN="$(command -v firefox || command -v firefox-esr || true)"
     for p in "${wanted[@]}"; do pkg_installed "$p" || missing+=("$p"); done
+    if [[ $DISTRO_READONLY = 1 ]] && ((${#missing[@]})); then
+        readonly_hint "${missing[@]}"
+        missing=()
+    fi
     if ((${#missing[@]})) || { [[ $APPS_ON = 1 && -n "$FIREFOX_BIN" ]]; }; then
         sudo -v || die "sudo did not work (wrong password, or this account is not an administrator)." \
             "Nothing on your desktop has changed yet. Run ./install.sh again, or ./install.sh --no-packages to skip this step."
@@ -148,7 +154,7 @@ packages() {
         fi
     fi
     ok "packages: ${wanted[*]}"
-    ((${#absent[@]})) && info "not in this distribution's repositories: ${absent[*]} (fastfetch and lsd are downloaded instead)"
+    ((${#absent[@]})) && info "not in this distribution's repositories: ${absent[*]} (what the terminal needs is downloaded instead)"
     if [[ $APPS_ON = 1 && -n "$FIREFOX_BIN" ]]; then
         # Debian's Firefox ESR reads its defaults from its own folder; Fedora's, Ubuntu's snap and
         # Mozilla's packages read /etc/firefox/policies.
@@ -524,7 +530,7 @@ terminal() {
         gsettings set org.gnome.Ptyxis interface-style 'system'
         gsettings set "$profile" palette 'macstyle'
         gsettings set "$profile" opacity 0.88
-        login="${MACSTYLE_LOGIN_SHELL:-$(getent passwd "$USER" | cut -d: -f7)}"
+        login="${MACSTYLE_LOGIN_SHELL:-$(getent passwd "$(id -un)" | cut -d: -f7)}"
         if [[ "${login##*/}" != zsh ]]; then   # the login shell stays; the terminal app runs zsh
             gsettings set "$profile" use-custom-command true
             gsettings set "$profile" custom-command 'zsh'
@@ -555,7 +561,7 @@ terminal() {
         dconf write "$gp/font" "'JetBrainsMono Nerd Font 11'"
         dconf write "$gp/use-transparent-background" true
         dconf write "$gp/background-transparency-percent" 8
-        login="${MACSTYLE_LOGIN_SHELL:-$(getent passwd "$USER" | cut -d: -f7)}"
+        login="${MACSTYLE_LOGIN_SHELL:-$(getent passwd "$(id -un)" | cut -d: -f7)}"
         if [[ "${login##*/}" != zsh ]]; then
             dconf write "$gp/use-custom-command" true
             dconf write "$gp/custom-command" "'zsh'"
@@ -587,14 +593,15 @@ EOF
 
 main() {
     mkdir -p "$STATE"
-    if [[ -e "$STATE/edition" && "$(cat "$STATE/edition")" != gnome ]]; then
+    if edition_installed && [[ "$(cat "$STATE/edition")" != gnome ]]; then
         die "the KDE edition of macstyle is installed for this account: run ./uninstall.sh first."
     fi
-    echo gnome > "$STATE/edition"
     LOG="$STATE/install-$(date +%Y%m%d-%H%M%S).log"
     exec > >(tee -a "$LOG") 2>&1
     printf '%smacstyle%s: a macOS-like GNOME desktop for %s\n' "$B" "$N" "$DISTRO_NAME"
     preflight
+    echo gnome > "$STATE/edition"   # after the checks: a run they stop leaves nothing behind
+    remove_misplaced
     packages   # first: dconf itself may be one of them
     backup
     extensions

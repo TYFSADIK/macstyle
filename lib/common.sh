@@ -64,6 +64,46 @@ info() { printf '    %s\n' "$*"; }
 warn() { printf '  %s!%s %s\n' "$Y" "$N" "$*" >&2; }
 die()  { printf '\n%sError:%s %s\n' "$R" "$N" "$*" >&2; exit 1; }
 
+# Is an edition of macstyle really installed? (The edition file alone can be left by an install that
+# stopped before it changed anything.)
+edition_installed() {
+    [[ -e "$STATE/edition" ]] && [[ -e "$INSTALLED" || -d "$ORIGINAL" ]]
+}
+
+# Until 2026-12 the install put the prompt, its licences and the wallpaper list under the
+# distribution's name ("~/.config/Fedora Linux/zsh") instead of macstyle's, where nothing read
+# them. Takes those out again; only paths the install recorded itself.
+remove_misplaced() {
+    local os path rest="" found=0
+    # shellcheck disable=SC1091
+    os="$(. /etc/os-release 2>/dev/null; printf '%s' "${NAME:-}")"
+    [[ -n "$os" && "$os" != "$NAME" && -f "$INSTALLED" ]] || return 0
+    while IFS= read -r path; do
+        case "$path" in
+            "$CONFIG_HOME/$os/"* | "$DATA_HOME/$os/"* | "$DATA_HOME/gnome-background-properties/$os.xml")
+                rm -rf -- "$path"
+                found=1
+                ;;
+            *) rest+="$path"$'\n' ;;
+        esac
+    done < "$INSTALLED"
+    [[ $found = 1 ]] || return 0
+    printf '%s' "$rest" > "$INSTALLED"
+    # the folders, when empty ("Debian GNU/Linux" is two)
+    local d
+    for d in "$CONFIG_HOME/$os/zsh" "$CONFIG_HOME/$os" "$DATA_HOME/$os/licenses" "$DATA_HOME/$os" \
+        "$DATA_HOME/gnome-background-properties/$os"; do
+        rmdir -- "$d" 2>/dev/null || true
+        [[ "$os" != */* ]] || rmdir -- "$(dirname -- "$d")" 2>/dev/null || true
+    done
+}
+
+# The terminal font comes as .tar.xz: tar needs the xz program for it
+check_xz() {
+    [[ $TERMINAL_ON = 0 ]] || command -v xz >/dev/null ||
+        die "the command 'xz' is missing (package xz, or xz-utils on Debian and Ubuntu). Install it, or use --no-terminal."
+}
+
 # Ask a yes/no question; the default answer is the first letter of $2 (y or n).
 ask() {
     local q="$1" def="$2" a

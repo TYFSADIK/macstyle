@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# CI: install macstyle in a Fedora, Ubuntu or Debian container, check every result, start GNOME
+# CI: install macstyle in a Fedora, Ubuntu, Debian, Arch or openSUSE container, check every result, start GNOME
 # Shell headless to see that each extension loads, take a screenshot, then uninstall and check that
 # the settings are back. Runs as root in the container; the install itself runs as a normal user.
 #
@@ -27,8 +27,17 @@ case " $ID ${ID_LIKE:-} " in
         apt-get install -y -qq --no-install-recommends "${pkgs[@]}" >/dev/null ||
             { apt-get update -qq && apt-get install -y -qq --no-install-recommends --fix-missing "${pkgs[@]}" >/dev/null; }
         ;;
+    *" arch "*)
+        pacman -Syu --noconfirm --needed gnome-shell dconf dbus python curl tar git sudo mesa ptyxis firefox glib2 which \
+            findutils gawk procps-ng xorg-xwayland python-dbusmock xz >/dev/null
+        ;;
+    *" suse "*)
+        zypper -n -q install --no-recommends gnome-shell dconf gsettings-backend-dconf dbus-1 dbus-1-daemon python3 curl tar gzip git-core sudo Mesa-dri \
+            ptyxis MozillaFirefox glib2-tools which findutils gawk procps xwayland python3-python-dbusmock xz shadow \
+            util-linux ca-certificates-mozilla >/dev/null
+        ;;
 esac
-id tester >/dev/null 2>&1 || useradd -m -s /bin/bash tester
+id tester >/dev/null 2>&1 || useradd -m -U -s /bin/bash tester
 # what a real login provides: X11's socket folder (for XWayland) and the user's runtime folder
 mkdir -p /tmp/.X11-unix && chmod 1777 /tmp/.X11-unix
 mkdir -p /run/user/1000 && chown tester:tester /run/user/1000 && chmod 700 /run/user/1000
@@ -54,7 +63,8 @@ mock() { gdbus call --system --dest org.freedesktop.login1 --object-path /org/fr
 mock AddSeat seat0 || true
 mock AddUser 1000 tester true || true
 mock AddSession c1 seat0 1000 tester true || true
-echo 'tester ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/tester
+# (verifypw: openSUSE also has a rule for everybody that asks for root's password, which sudo -v would follow)
+printf 'tester ALL=(ALL) NOPASSWD: ALL\nDefaults:tester verifypw=any\n' > /etc/sudoers.d/tester
 cp -a "$REPO" /home/tester/macstyle
 chown -R tester:tester /home/tester/macstyle
 gnome-shell --version
@@ -63,12 +73,14 @@ gnome-shell --version
 cat > /home/tester/run.sh <<'EOF'
 set -Eeuo pipefail
 cd ~/macstyle
-export XDG_CURRENT_DESKTOP=GNOME XDG_SESSION_TYPE=wayland
+export XDG_CURRENT_DESKTOP=GNOME XDG_SESSION_TYPE=wayland XDG_MENU_PREFIX=gnome-   # as gnome-session sets them
 gsettings set org.gnome.desktop.interface color-scheme default
 gsettings set org.gnome.shell welcome-dialog-last-shown-version '999'   # no welcome tour in the screenshots
 dconf dump / > /tmp/before.ini
 ./install.sh --yes
 python3 tests/verify.py installed /tmp/before.ini
+ext_status=0   # go on after a failed check: the uninstall must be checked too
+python3 tests/zsh-check.py || ext_status=$?
 ./install.sh --yes --frosted-icons   # a second run, now with the frosted icons
 python3 tests/verify.py frosted light
 
@@ -77,8 +89,7 @@ gnome-shell --headless --unsafe-mode --virtual-monitor 1440x900 > /tmp/shell.log
 shell=$!
 for _ in $(seq 1 60); do gdbus introspect --session --dest org.gnome.Shell --object-path /org/gnome/Shell >/dev/null 2>&1 && break; sleep 1; done
 sleep 15
-ext_status=0
-python3 tests/verify.py extensions || ext_status=$?   # go on: the uninstall must be checked too
+python3 tests/verify.py extensions || ext_status=$?
 # the desktop as after a login: overview closed, banners gone; then light and dark
 shell_eval() { gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell --method org.gnome.Shell.Eval "$1" >/dev/null 2>&1 || true; }
 shell_eval 'Main.overview.hide(); Main.messageTray._notificationQueue?.slice().forEach(n => n.destroy()); Main.messageTray._bannerBin?.hide();'
@@ -115,5 +126,5 @@ su - tester -c 'export XDG_RUNTIME_DIR="/run/user/$(id -u)"
     [ -w "$XDG_RUNTIME_DIR" ] || { export XDG_RUNTIME_DIR=/tmp/rt-tester; mkdir -p -m 700 "$XDG_RUNTIME_DIR"; }
     exec dbus-run-session -- bash ~/run.sh' || status=$?
 cp /tmp/shell.log /tmp/desktop-*.png "$OUT/" 2>/dev/null || true
-cp -r /home/tester/.local/state/macstyle-uninstalled-*/install-*.log "$OUT/" 2>/dev/null || true
+cp -R /home/tester/.local/state/macstyle-uninstalled-*/install-*.log "$OUT/" 2>/dev/null || true
 exit $status

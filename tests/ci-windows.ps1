@@ -44,6 +44,11 @@ function SeelenSetting([string[]]$Path) {
 $wallMgrBefore = SeelenSetting @('byWidget', '@seelen/wallpaper-manager', 'enabled')
 $profiles = @((Join-Path $docs 'WindowsPowerShell\Microsoft.PowerShell_profile.ps1'), (Join-Path $docs 'PowerShell\Microsoft.PowerShell_profile.ps1'))
 
+# A profile of your own, in UTF-8 without a byte order mark, with a letter outside plain English
+$word = 'caf' + [char]0xE9
+New-Item -ItemType Directory -Force -Path (Split-Path $profiles[0]) | Out-Null
+[IO.File]::WriteAllText($profiles[0], "# $word`r`n", (New-Object Text.UTF8Encoding $false))
+
 $env:MACSTYLE_ALLOW_ADMIN = '1'   # CI runners are administrators; real installs refuse that
 $installLog = Join-Path $env:TEMP 'macstyle-install.log'
 & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repo 'windows\install.ps1') -Yes *>&1 | Tee-Object -FilePath $installLog
@@ -126,6 +131,8 @@ if (Get-Command winget -ErrorAction SilentlyContinue) {
     Check 'the prompt renders' ($prompt.Length -gt 10) ($prompt -replace '\x1b\[[0-9;]*m', '').Trim()
 }
 
+Check 'your own profile lines are intact after the install' ([IO.File]::ReadAllText($profiles[0]).Contains($word))
+[IO.File]::AppendAllText($profiles[0], "# added after the install`r`n")
 & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repo 'windows\uninstall.ps1') -Yes
 Check 'uninstall.ps1 finished' ($LASTEXITCODE -eq 0) "exit $LASTEXITCODE"
 $machineLog = Join-Path $env:ProgramData 'macstyle\machine-icons.log'
@@ -150,6 +157,8 @@ Check 'Documents desktop.ini back as before' ($docsIniAfter -eq $docsIniBefore)
 Check 'shared icons removed' (-not (Test-Path (Join-Path $env:ProgramData 'macstyle')))
 Check 'watcher removed' (-not (Test-Path (Join-Path ([Environment]::GetFolderPath('Startup')) 'macstyle dark mode.lnk')))
 foreach ($p in $profiles) { Check "profile block removed from $(Split-Path (Split-Path $p) -Leaf)" (-not ((Test-Path $p) -and ((Get-Content -Raw $p) -match '# >>> macstyle'))) }
+$own = if (Test-Path $profiles[0]) { [IO.File]::ReadAllText($profiles[0]) } else { '' }
+Check 'your own profile lines stay, also those added after the install' ($own.Contains($word) -and $own.Contains('# added after the install')) $own.Trim()
 Check 'window buttons stopped' (-not (Get-Process macstyle-buttons -ErrorAction SilentlyContinue))
 Check 'dark-mode watcher stopped' (-not (Get-Process macstyle-darkswitch -ErrorAction SilentlyContinue))
 Check 'dock theme removed' (-not (Test-Path (Join-Path $seelenRoot 'themes\macstyle-dock')))

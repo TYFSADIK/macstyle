@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# macstyle for KDE Plasma 6: a macOS-like desktop on Fedora KDE, Kubuntu and Debian with KDE.
+# macstyle for KDE Plasma 6: a macOS-like desktop on Fedora KDE, Kubuntu, Debian, Arch and openSUSE.
 #
 #   ./install.sh          (from the repository root: it starts this script inside Plasma)
 #
@@ -93,6 +93,8 @@ plasma_version() {
     case "$DISTRO_FAMILY" in
         fedora) v="$(rpm -q --qf '%{VERSION}' plasma-workspace 2>/dev/null || true)" ;;
         debian) v="$(dpkg-query -W -f='${Version}' plasma-workspace 2>/dev/null || true)"; v="${v#*:}"; v="${v%%[-+~]*}" ;;
+        arch) v="$(pacman -Q plasma-workspace 2>/dev/null | awk '{print $2}' || true)"; v="${v#*:}"; v="${v%%-*}" ;;
+        suse) v="$(rpm -q --qf '%{VERSION}' plasma6-workspace 2>/dev/null || true)" ;;
     esac
     if [[ ! "$v" =~ ^[0-9]+\. ]]; then   # no package: ask plasmashell, without its crash reporter
         v="$(KDE_DEBUG=1 QT_QPA_PLATFORM=offscreen timeout 10 plasmashell --version 2>/dev/null | awk '{print $2}' || true)"
@@ -108,24 +110,25 @@ preflight() {
         [[ -d "$REPO/$d" ]] || die "$REPO/$d is missing. Run install.sh inside the folder you cloned with git."
     done
     if [[ -z "$DISTRO_FAMILY" ]]; then
-        [[ $FORCE = 1 ]] || die "made for Fedora, Ubuntu and Debian (found: $DISTRO_NAME). Use --force to try anyway."
-        warn "$DISTRO_NAME is not Fedora, Ubuntu or Debian; going on because of --force, without packages"
+        [[ $FORCE = 1 ]] || die "made for $SUPPORTED_DISTROS. Found: $DISTRO_NAME. Use --force to try anyway."
+        warn "$DISTRO_NAME is not one macstyle knows; going on because of --force, without packages"
         PACKAGES_ON=0
     fi
     command -v plasmashell >/dev/null || die "KDE Plasma is not installed."
     PLASMA_VERSION="$(plasma_version)"
     [[ "${PLASMA_VERSION%%.*}" =~ ^[0-9]+$ ]] || die "could not tell the Plasma version (package plasma-workspace: '$PLASMA_VERSION')."
     ((${PLASMA_VERSION%%.*} >= MIN_PLASMA)) ||
-        die "Plasma $PLASMA_VERSION is too old; macstyle needs Plasma 6 (Fedora 40, Kubuntu 25.04, Debian 13 and later)."
+        die "Plasma $PLASMA_VERSION is too old; macstyle needs Plasma 6 (Fedora 40, Kubuntu 25.04, Debian 13, openSUSE Leap 16 and later)."
     [[ "${XDG_CURRENT_DESKTOP:-}" == *KDE* && -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]] ||
         die "run it from a terminal inside your Plasma desktop (not over SSH or from a text console)."
-    for c in kwriteconfig6 kreadconfig6 plasma-apply-lookandfeel python3 curl tar; do
+    for c in kwriteconfig6 kreadconfig6 plasma-apply-lookandfeel python3 curl tar awk find; do
         command -v "$c" >/dev/null || die "the command '$c' is missing."
     done
     if ! command -v gdbus >/dev/null; then
         [[ $PACKAGES_ON = 1 ]] || die "the command 'gdbus' is missing; run without --no-packages to install it."
         info "gdbus is missing; it is installed with the packages"
     fi
+    check_xz
     ok "$DISTRO_NAME, Plasma $PLASMA_VERSION, ${XDG_SESSION_TYPE:-?} session"
 }
 
@@ -143,6 +146,10 @@ packages() {
         read -r -a p <<<"$(terminal_packages)" && wanted+=("${p[@]}")
     fi
     for p in "${wanted[@]}"; do pkg_installed "$p" || missing+=("$p"); done
+    if [[ $DISTRO_READONLY = 1 ]] && ((${#missing[@]})); then
+        readonly_hint "${missing[@]}"
+        missing=()
+    fi
     if ((${#missing[@]})); then
         sudo -v || die "sudo did not work (wrong password, or this account is not an administrator)." \
             "Nothing on your desktop has changed yet. Run ./install.sh again, or ./install.sh --no-packages to skip this step."
@@ -155,7 +162,7 @@ packages() {
         fi
     fi
     ok "packages: ${wanted[*]}"
-    ((${#absent[@]})) && info "not in this distribution's repositories: ${absent[*]} (fastfetch and lsd are downloaded instead)"
+    ((${#absent[@]})) && info "not in this distribution's repositories: ${absent[*]} (what the terminal needs is downloaded instead)"
     return 0
 }
 
@@ -197,7 +204,7 @@ themes() {
             sed -i "s/^Theme=MacTahoe-${t,}$/Theme=MacTahoe-Frosted-$t/" "$src/plasma/look-and-feel/com.github.vinceliuice.MacTahoe-$t/contents/defaults"
         fi
         put "$src/plasma/look-and-feel/com.github.vinceliuice.MacTahoe-$t" "$DATA_HOME/plasma/look-and-feel/com.github.vinceliuice.MacTahoe-$t"
-        cp -r "$src/plasma/desktoptheme/icons" "$src/plasma/desktoptheme/MacTahoe-$t/"
+        cp -R "$src/plasma/desktoptheme/icons" "$src/plasma/desktoptheme/MacTahoe-$t/"
         put "$src/plasma/desktoptheme/MacTahoe-$t" "$DATA_HOME/plasma/desktoptheme/MacTahoe-$t"
         put "$src/color-schemes/MacTahoe$t.colors" "$DATA_HOME/color-schemes/MacTahoe$t.colors"
         # Window decorations, as MacTahoe's own installer assembles them, at 1x, 1.25x and 1.5x
@@ -348,7 +355,7 @@ terminal() {
     fi
     terminal_shell
     local login zsh_flag=() tmp f
-    login="${MACSTYLE_LOGIN_SHELL:-$(getent passwd "$USER" | cut -d: -f7)}"
+    login="${MACSTYLE_LOGIN_SHELL:-$(getent passwd "$(id -un)" | cut -d: -f7)}"
     [[ "${login##*/}" != zsh ]] && zsh_flag=(--zsh)   # the login shell stays; Konsole runs zsh
     tmp="$(mktemp -d)"
     python3 -I "$REPO/lib/palette-to-konsole.py" "$REPO/terminal/macstyle.palette" "$tmp" "${zsh_flag[@]}"
@@ -379,13 +386,14 @@ EOF
 
 main() {
     mkdir -p "$STATE"
-    if [[ -e "$STATE/edition" && "$(cat "$STATE/edition")" != kde ]]; then
+    if edition_installed && [[ "$(cat "$STATE/edition")" != kde ]]; then
         die "the GNOME edition of macstyle is installed for this account: run ./uninstall.sh first."
     fi
     LOG="$STATE/install-$(date +%Y%m%d-%H%M%S).log"
     exec > >(tee -a "$LOG") 2>&1
     printf '%smacstyle%s: a macOS-like KDE Plasma desktop for %s\n' "$B" "$N" "$DISTRO_NAME"
     preflight
+    remove_misplaced
     packages
     backup
     themes

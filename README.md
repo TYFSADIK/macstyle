@@ -1,6 +1,6 @@
 # macstyle
 
-**A macOS-like desktop for Fedora, Ubuntu, Debian (GNOME or KDE Plasma) and Windows, in one command.**
+**A macOS-like desktop for Fedora, Ubuntu, Debian, Arch and openSUSE (GNOME or KDE Plasma) and Windows, in one command.**
 
 [![test](https://github.com/TYFSADIK/macstyle/actions/workflows/test.yml/badge.svg)](https://github.com/TYFSADIK/macstyle/actions/workflows/test.yml)
 ![GNOME 43 to 51](https://img.shields.io/badge/GNOME-43%20to%2051-4a86cf)
@@ -16,7 +16,7 @@ macstyle gives your desktop the macOS features that make daily work easier: a do
 
 ## Install
 
-### Linux: Fedora, Ubuntu, Debian
+### Linux: Fedora, Ubuntu, Debian, Arch, openSUSE
 
 Open a terminal inside your GNOME or KDE Plasma desktop and run:
 
@@ -30,7 +30,10 @@ Then **log out and log back in**: GNOME starts new extensions only at login. Ins
 
 - Type it without `sudo`. It asks for your password itself, once, for a few small packages and a Firefox setting.
 - It takes a minute or two. It downloads the MacTahoe icon theme, a terminal font and Powerlevel10k, and on older GNOME versions the extensions and theme made for that version.
-- If `git` is missing: `sudo dnf install git` (Fedora) or `sudo apt install git` (Ubuntu, Debian).
+- If `git` is missing: `sudo dnf install git` (Fedora), `sudo apt install git` (Ubuntu, Debian), `sudo pacman -S git` (Arch) or `sudo zypper install git` (openSUSE).
+- Distributions made from these (Linux Mint, Pop!_OS, Zorin, Manjaro, EndeavourOS, CachyOS, Nobara...) are treated like the one they come from, as long as the desktop is GNOME 43 or newer, or Plasma 6. They are not tested one by one.
+- On Arch, update first (`sudo pacman -Syu`). On openSUSE, `sudo` asks for the root password.
+- Image-based systems (Fedora Silverblue and Kinoite, Bazzite, openSUSE Aeon, SteamOS) do not let an installer add packages: macstyle sets up the rest and prints the command for the packages. This path is checked only in part, not on a real one.
 
 | Distribution | GNOME | Notes |
 |---|---|---|
@@ -40,18 +43,22 @@ Then **log out and log back in**: GNOME starts new extensions only at login. Ins
 | Ubuntu 24.04 LTS | 46 | the theme is built for GNOME 46 |
 | Debian 13 | 48 | Ptyxis is installed as the terminal (Console cannot be styled) |
 | Debian 12 | 43 | the system menu, but no top-bar app menus (AppMenu needs GNOME 45); the theme is built for GNOME 43 |
+| Arch Linux | 51 | everything, with the bundled extensions |
+| openSUSE Tumbleweed | 51 | everything; the two zsh plugins are downloaded, openSUSE has no packages of them |
 
 Any GNOME from 43 up works: for each extension, the install uses the bundled copy if it declares your GNOME version, otherwise downloads the release made for it, and skips it with a message if there is none. Nothing made for another version is ever switched on.
 
 ### KDE Plasma
 
-The same `./install.sh`, run inside a Plasma 6 desktop (Fedora KDE 40 and newer, Kubuntu 25.04 and newer, Debian 13 with KDE). Plasma 5 (Kubuntu 24.04, Debian 12) is not supported.
+The same `./install.sh`, run inside a Plasma 6 desktop (Fedora KDE 40 and newer, Kubuntu 25.04 and newer, Debian 13 with KDE, Arch, openSUSE Tumbleweed). Plasma 5 (Kubuntu 24.04, Debian 12) is not supported.
 
 | Distribution | Plasma | Tested in CI |
 |---|---|---|
 | Fedora 43, 44 (KDE) | 6.5 to 6.8 | yes |
 | Ubuntu 26.04 (Kubuntu) | 6.x | yes |
 | Debian 13 (KDE) | 6.3 | yes |
+| Arch Linux (KDE) | 6.8 | yes |
+| openSUSE Tumbleweed (KDE) | 6.8 | yes |
 
 ### Windows 10 and 11
 
@@ -184,7 +191,7 @@ Before changing anything, the first run saves your settings and every file it re
 | | `-WindowButtons` | Also draw Mac window buttons at the top left of app windows (see above). |
 | | `-NoAdmin` | Skip the step that needs administrator (every folder, the C: drive, shared shortcuts). |
 | `--frosted-icons` | | Frosted-glass icons, light and dark, on GNOME and KDE Plasma. |
-| `--force` | | Run on a distribution that is not Fedora, Ubuntu or Debian. |
+| `--force` | | Run on a distribution macstyle does not know (without packages). |
 
 ## Uninstall
 
@@ -197,7 +204,7 @@ It brings back the settings and files saved by the first install, removes what t
 
 ## Tested
 
-Every push installs macstyle on Fedora 43 and 44, Ubuntu 24.04 and 26.04, Debian 12 and 13 (GNOME), Fedora 43 and 44, Ubuntu 26.04 and Debian 13 (KDE Plasma), and Windows Server 2025, in CI ([tests/](tests/)). On Linux it then starts GNOME Shell (headless) and checks that every switched-on extension is running, takes a screenshot, uninstalls, and checks that the settings are back exactly as they were. On Windows it checks the fonts, cursor, wallpaper, dark-mode watcher, the top bar and dock layout, folder icons, PowerShell profiles, prompt and Windows Terminal profile, uninstalls and checks the registry, the folders and Seelen UI's settings are back. The Windows edition is also tried on a real Windows 11 laptop (build 26300) before a release.
+Every push installs macstyle on Fedora 43, 44 and 45, Ubuntu 24.04 and 26.04, Debian 12 and 13, Arch and openSUSE Tumbleweed (GNOME), Fedora 43 and 44, Ubuntu 26.04, Debian 13, Arch and openSUSE Tumbleweed (KDE Plasma), and Windows Server 2025, in CI ([tests/](tests/)). On Linux it opens zsh and checks that the prompt, the suggestions, the history search and the coloured commands load without an error, starts GNOME Shell (headless) and checks that every switched-on extension is running, takes a screenshot, uninstalls, and checks that the settings are back exactly as they were. On Windows it checks the fonts, cursor, wallpaper, dark-mode watcher, the top bar and dock layout, folder icons, PowerShell profiles, prompt and Windows Terminal profile, uninstalls and checks the registry, the folders and Seelen UI's settings are back. The Windows edition is also tried on a real Windows 11 laptop (build 26300) before a release.
 
 ![The macstyle desktop on Fedora 44 and 43, Ubuntu 26.04 and 24.04, and Debian 13 and 12, each with the top bar and the dock, as captured by CI](docs/screenshots/tested.jpg)
 

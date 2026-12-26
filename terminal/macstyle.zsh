@@ -10,6 +10,7 @@ if (( ! $+functions[omz] )); then
   setopt extended_history hist_expire_dups_first hist_ignore_dups hist_ignore_space hist_verify
   setopt share_history auto_cd auto_pushd pushd_ignore_dups interactive_comments
   autoload -Uz compinit
+  [[ -d ${XDG_CACHE_HOME:-$HOME/.cache} ]] || mkdir -p ${XDG_CACHE_HOME:-$HOME/.cache}
   compinit -i -d "${XDG_CACHE_HOME:-$HOME/.cache}/zcompdump-$ZSH_VERSION"
   zstyle ':completion:*' menu select
   zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}' 'r:|=*' 'l:|=* r:|=*'
@@ -48,15 +49,36 @@ fi
 unset _macstyle_p10k_dir
 
 # A grey suggestion from your history as you type; → or End accepts it.
-if [[ -r /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh ]]; then
-  ZSH_AUTOSUGGEST_STRATEGY=(history completion)
-  source /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh
-fi
+# (Plugins: Fedora, Debian and Ubuntu keep them in /usr/share, Arch in /usr/share/zsh/plugins; the
+# last folder is for the ones install.sh downloads.)
+typeset -ga _macstyle_plugins=(/usr/share /usr/share/zsh/plugins /usr/share/zsh/site-functions
+  ${XDG_DATA_HOME:-$HOME/.local/share}/macstyle/zsh-plugins)
+for _macstyle_d in $_macstyle_plugins; do
+  if [[ -r $_macstyle_d/zsh-autosuggestions/zsh-autosuggestions.zsh ]]; then
+    ZSH_AUTOSUGGEST_STRATEGY=(history completion)
+    source $_macstyle_d/zsh-autosuggestions/zsh-autosuggestions.zsh
+    break
+  fi
+done
 
 # Ctrl+R searches your history as you type; Ctrl+T picks a file; Alt+C goes into a folder.
 if (( $+commands[fzf] )); then
-  export FZF_DEFAULT_OPTS='--color=16 --height=45% --layout=reverse --border=rounded --info=inline-right'
-  source <(fzf --zsh)
+  if _macstyle_fzf="$(fzf --zsh 2>/dev/null)" && [[ -n $_macstyle_fzf ]]; then
+    export FZF_DEFAULT_OPTS='--color=16 --height=45% --layout=reverse --border=rounded --info=inline-right'
+    eval "$_macstyle_fzf"
+  else
+    # fzf before 0.48 (Debian 12, Ubuntu 24.04) has no --zsh, and may not know inline-right: the
+    # key bindings come as files with the package
+    export FZF_DEFAULT_OPTS='--color=16 --height=45% --layout=reverse --border=rounded --info=inline'
+    for _macstyle_d in /usr/share/doc/fzf/examples /usr/share/fzf/shell /usr/share/fzf; do
+      if [[ -r $_macstyle_d/key-bindings.zsh ]]; then
+        source $_macstyle_d/key-bindings.zsh
+        [[ -r $_macstyle_d/completion.zsh ]] && source $_macstyle_d/completion.zsh
+        break
+      fi
+    done
+  fi
+  unset _macstyle_fzf
 fi
 
 # z NAME jumps to a folder you used before; zi picks one from a list.
@@ -70,6 +92,10 @@ if (( $+commands[lsd] )); then
 fi
 
 # Commands turn green when they exist and red when they don't. Must come last.
-if [[ -r /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]]; then
-  source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
-fi
+for _macstyle_d in $_macstyle_plugins; do
+  if [[ -r $_macstyle_d/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]]; then
+    source $_macstyle_d/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+    break
+  fi
+done
+unset _macstyle_d _macstyle_plugins

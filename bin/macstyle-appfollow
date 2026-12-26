@@ -65,6 +65,8 @@ CHROMIUM_CONFIG = {
     '/opt/google/chrome-beta': ('google-chrome-beta', False),
     '/opt/google/chrome-unstable': ('google-chrome-unstable', False),
     '/usr/lib64/chromium-browser': ('chromium', False),
+    '/usr/lib64/chromium': ('chromium', False),          # openSUSE
+    '/usr/lib/chromium': ('chromium', False),            # Debian, Arch
     '/opt/brave.com/brave': ('BraveSoftware/Brave-Browser', False),
     '/opt/microsoft/msedge': ('microsoft-edge', False),
     '/opt/vivaldi': ('vivaldi', False),

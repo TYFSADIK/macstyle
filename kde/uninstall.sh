@@ -64,6 +64,7 @@ for _ in $(seq 1 20); do
     sleep 0.5
 done
 removed=0 restored=0
+remove_misplaced
 # Last in, first out, so a folder goes after the files in it.
 while IFS= read -r path; do
     [[ -n "$path" && "$path" == "$HOME"/* ]] || continue
@@ -76,7 +77,7 @@ while IFS= read -r path; do
         restored=$((restored + 1))
     fi
 done < <(tac "$INSTALLED")
-rmdir "$CONFIG_HOME/$NAME/zsh" "$CONFIG_HOME/$NAME" "$DATA_HOME/$NAME/licenses" "$DATA_HOME/$NAME" 2>/dev/null || true
+rmdir "$CONFIG_HOME/$NAME/zsh" "$CONFIG_HOME/$NAME" "$DATA_HOME/$NAME/licenses" "$DATA_HOME/$NAME/zsh-plugins" "$DATA_HOME/$NAME" 2>/dev/null || true
 systemctl --user daemon-reload >/dev/null 2>&1 || true
 ok "$removed paths removed, $restored of them brought back as they were"
 if [[ $plasma_service = 1 ]]; then

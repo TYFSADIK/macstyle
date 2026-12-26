@@ -8,6 +8,8 @@ ICONS_URL="https://github.com/vinceliuice/MacTahoe-icon-theme/archive/$ICONS_COM
 # fastfetch and lsd, for distributions that do not package them:
 FASTFETCH_TAG=2.71.0
 LSD_TAG=v1.2.0
+ZSH_SUGGEST_TAG=v0.7.1
+ZSH_HIGHLIGHT_TAG=0.8.0
 FONT_URL=https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/JetBrainsMono.tar.xz
 FONT_SHA256=04d5e8f903693f9dd13e16f867e994834e681eb3c72c0d337a770dcda09010cf
 P10K_COMMIT=d05a1b00f9a61f9578bf9dc19b8451942dde8734   # 2026-09-06
@@ -64,6 +66,49 @@ frosted_icons() {
     ok "MacTahoe-Frosted-Light and MacTahoe-Frosted-Dark"
 }
 
+# A program for the terminal the distribution does not package: NAME, this processor's name in its
+# downloads (empty: there is none), what happens without it, URL
+terminal_tool() {
+    local name="$1" arch="$2" without="$3" url="$4" tmp src
+    command -v "$name" >/dev/null && return 0
+    [[ -x "$BIN_DIR/$name" ]] && return 0   # from an earlier run, with ~/.local/bin not in PATH
+    if [[ -z "$arch" ]]; then
+        warn "no $name for this processor ($(uname -m)); $without"
+        return 0
+    fi
+    tmp="$(mktemp -d)"
+    if curl -fsSL --retry 3 "$url" -o "$tmp/tool.tar.gz" && tar -xzf "$tmp/tool.tar.gz" -C "$tmp"; then
+        src="$(find "$tmp" -type f -name "$name" -perm -u+x -print -quit)"
+        if [[ -n "$src" ]] && "$src" --version >/dev/null 2>&1; then
+            put "$src" "$BIN_DIR/$name"
+            ok "$name in $BIN_DIR"
+        else
+            warn "the downloaded $name does not run on this system; $without"
+        fi
+    else
+        warn "could not download $name; $without"
+    fi
+    rm -rf -- "$tmp"
+}
+
+# A zsh plugin: the distribution's (terminal/macstyle.zsh looks in the same folders), or a download
+# shellcheck disable=SC2153  # NAME comes from lib/common.sh
+zsh_plugin() {
+    local plugin="$1" tag="$2" d tmp
+    for d in /usr/share /usr/share/zsh/plugins /usr/share/zsh/site-functions "$DATA_HOME/$NAME/zsh-plugins"; do
+        [[ -r "$d/$plugin/$plugin.zsh" ]] && return 0
+    done
+    tmp="$(mktemp -d)"
+    if curl -fsSL --retry 3 "https://github.com/zsh-users/$plugin/archive/refs/tags/$tag.tar.gz" -o "$tmp/p.tar.gz" &&
+        tar -xzf "$tmp/p.tar.gz" -C "$tmp" && [[ -r "$tmp/$plugin-${tag#v}/$plugin.zsh" ]]; then
+        put "$tmp/$plugin-${tag#v}" "$DATA_HOME/$NAME/zsh-plugins/$plugin"
+        ok "$plugin $tag"
+    else
+        warn "could not download $plugin; the terminal works without it"
+    fi
+    rm -rf -- "$tmp"
+}
+
 # zsh with the round-pill prompt: the font, fastfetch, lsd, Powerlevel10k and the ~/.zshrc block.
 # The caller has checked that zsh is installed and the terminal step is wanted.
 terminal_shell() {
@@ -86,31 +131,20 @@ terminal_shell() {
         ok "JetBrainsMono Nerd Font"
     fi
 
-    # fastfetch and lsd, from their projects when the distribution does not package them
-    local arch; arch="$(uname -m)"
-    if ! command -v fastfetch >/dev/null; then
-        local ffa=amd64; [[ "$arch" = aarch64 ]] && ffa=aarch64
-        tmp="$(mktemp -d)"
-        if curl -fsSL --retry 3 "https://github.com/fastfetch-cli/fastfetch/releases/download/$FASTFETCH_TAG/fastfetch-linux-$ffa.tar.gz" -o "$tmp/ff.tar.gz"; then
-            tar -xzf "$tmp/ff.tar.gz" -C "$tmp"
-            src="$(find "$tmp" -type f -name fastfetch -perm -u+x -print -quit)"
-            [[ -n "$src" ]] && put "$src" "$BIN_DIR/fastfetch" && ok "fastfetch $FASTFETCH_TAG in $BIN_DIR"
-        else
-            warn "could not download fastfetch; new terminals open without the system summary"
-        fi
-        rm -rf -- "$tmp"
-    fi
-    if ! command -v lsd >/dev/null; then
-        tmp="$(mktemp -d)"
-        if curl -fsSL --retry 3 "https://github.com/lsd-rs/lsd/releases/download/$LSD_TAG/lsd-$LSD_TAG-$arch-unknown-linux-gnu.tar.gz" -o "$tmp/lsd.tar.gz"; then
-            tar -xzf "$tmp/lsd.tar.gz" -C "$tmp"
-            src="$(find "$tmp" -type f -name lsd -perm -u+x -print -quit)"
-            [[ -n "$src" ]] && put "$src" "$BIN_DIR/lsd" && ok "lsd $LSD_TAG in $BIN_DIR"
-        else
-            warn "could not download lsd; ls stays as it is"
-        fi
-        rm -rf -- "$tmp"
-    fi
+    # fastfetch and lsd, from their projects when the distribution does not package them. They are
+    # built for these processors; on others the terminal works without them.
+    local ffa="" lsda=""
+    case "$(uname -m)" in
+        x86_64) ffa=amd64 lsda=x86_64 ;;
+        aarch64 | arm64) ffa=aarch64 lsda=aarch64 ;;
+    esac
+    terminal_tool fastfetch "$ffa" "new terminals open without the system summary" \
+        "https://github.com/fastfetch-cli/fastfetch/releases/download/$FASTFETCH_TAG/fastfetch-linux-$ffa.tar.gz"
+    terminal_tool lsd "$lsda" "ls stays as it is" \
+        "https://github.com/lsd-rs/lsd/releases/download/$LSD_TAG/lsd-$LSD_TAG-$lsda-unknown-linux-gnu.tar.gz"
+    # The zsh plugins, where the distribution has no package for them (openSUSE)
+    zsh_plugin zsh-autosuggestions "$ZSH_SUGGEST_TAG"
+    zsh_plugin zsh-syntax-highlighting "$ZSH_HIGHLIGHT_TAG"
 
     # Powerlevel10k draws the prompt. A setup that loads it already keeps its own copy.
     if [[ -f "$HOME/.zshrc" ]] && grep -q powerlevel10k "$HOME/.zshrc"; then

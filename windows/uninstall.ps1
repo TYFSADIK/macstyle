@@ -54,11 +54,9 @@ if (Test-Path (Join-Path $State 'machine-icons.txt')) {
 
 Step 'PowerShell profiles'
 $docs = [Environment]::GetFolderPath('MyDocuments')
+$keepProfiles = @()   # changed by you since the install: not replaced by the old copy below
 foreach ($p in @((Join-Path $docs 'WindowsPowerShell\Microsoft.PowerShell_profile.ps1'), (Join-Path $docs 'PowerShell\Microsoft.PowerShell_profile.ps1'))) {
-    if (Test-Path $p) {
-        $text = Get-Content -Raw $p
-        if ($text -and $text.Contains($Marker)) { Set-Content -Path $p -Value (Remove-Block $text) -Encoding UTF8 -NoNewline }
-    }
+    if (Remove-ProfileBlock $p) { $keepProfiles += $p }
 }
 Ok 'the macstyle lines are out (your own lines stay)'
 $policy = Get-SavedValue 'executionpolicy'
@@ -68,7 +66,7 @@ if ($policy) {
 }
 
 Step 'Files and settings'
-Restore-Files
+Restore-Files $keepProfiles
 # Folders that became read-only for their icon (Windows reads desktop.ini only then)
 $ro = Join-Path $Original 'readonly-folders.txt'
 if (Test-Path $ro) {

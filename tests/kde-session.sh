@@ -22,7 +22,7 @@ export WAYLAND_DISPLAY=wayland-0 QT_QPA_PLATFORM=wayland
 # KWin crashes. Plasma and macstyle's own commands are started directly and see the session.)
 kwin_pid=$!
 # Plasma's desktops belong to an activity: the activity manager first (D-Bus would start it at a login)
-kamd="$(find /usr/libexec /usr/lib -name kactivitymanagerd -type f -perm -u+x -print -quit 2>/dev/null)"
+kamd="$(find /usr/libexec /usr/lib -name kactivitymanagerd -type f -perm -u+x -print -quit 2>/dev/null || true)"
 [ -n "$kamd" ] && { "$kamd" > /tmp/kamd.log 2>&1 & }
 sleep 2
 start_plasma() {
@@ -45,6 +45,7 @@ python3 tests/verify-kde.py snapshot /tmp/before.json
 sleep 5
 status=0
 python3 tests/verify-kde.py installed || status=1
+python3 tests/zsh-check.py || status=1
 
 QT_FORCE_STDERR_LOGGING=1 plasma-apply-lookandfeel -a com.github.vinceliuice.MacTahoe-Dark 2>&1 | grep -v xrdb || true
 sh ~/.local/bin/macstyle-kde-darkswitch   # what its systemd path unit does at a real login

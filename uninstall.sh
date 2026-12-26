@@ -14,7 +14,7 @@ REPO="$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")" && pwd)"
 # shellcheck source=lib/common.sh
 source "$REPO/lib/common.sh"
 # The KDE edition has its own uninstall
-if [[ -f "$STATE/edition" && "$(cat "$STATE/edition")" == kde ]]; then
+if edition_installed && [[ "$(cat "$STATE/edition")" == kde ]]; then
     exec "$REPO/kde/uninstall.sh" "$@"
 fi
 # The Firefox defaults file used by the install (Debian's Firefox ESR keeps it elsewhere)
@@ -72,6 +72,7 @@ fi
 
 step "Files"
 removed=0 restored=0
+remove_misplaced
 if [[ -f "$INSTALLED" ]]; then
     # Last in, first out, so a folder goes after the files in it.
     while IFS= read -r path; do
@@ -86,7 +87,7 @@ if [[ -f "$INSTALLED" ]]; then
         fi
     done < <(tac "$INSTALLED")
 fi
-rmdir "$CONFIG_HOME/$NAME/zsh" "$CONFIG_HOME/$NAME" "$DATA_HOME/$NAME" 2>/dev/null || true
+rmdir "$CONFIG_HOME/$NAME/zsh" "$CONFIG_HOME/$NAME" "$DATA_HOME/$NAME/zsh-plugins" "$DATA_HOME/$NAME" 2>/dev/null || true
 systemctl --user daemon-reload || true
 update-desktop-database -q "$APPS_DIR" 2>/dev/null || true
 ok "$removed paths removed, $restored of them brought back as they were"

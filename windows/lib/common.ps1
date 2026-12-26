@@ -57,6 +57,18 @@ function Get-Download([string]$Url, [string]$Dest) {
     } finally { $ProgressPreference = $old }
 }
 
+function Read-Text([string]$Path) {
+    # A whole text file. Windows PowerShell 5.1 reads a file without a byte order mark in the old
+    # Windows code page, but Windows Terminal, PowerToys and Seelen UI write UTF-8 without one: names
+    # that are not plain English came back garbled when macstyle saved the file again.
+    $bytes = [IO.File]::ReadAllBytes($Path)
+    $marked = ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF) -or
+        ($bytes.Length -ge 2 -and (($bytes[0] -eq 0xFF -and $bytes[1] -eq 0xFE) -or ($bytes[0] -eq 0xFE -and $bytes[1] -eq 0xFF)))
+    if ($marked) { return [IO.File]::ReadAllText($Path) }
+    try { return (New-Object Text.UTF8Encoding $false, $true).GetString($bytes) }
+    catch { return [Text.Encoding]::Default.GetString($bytes) }   # not UTF-8: the old code page after all
+}
+
 function Expand-Items($Items) {
     # Windows PowerShell 5.1 hands a JSON array over as one item (an array inside an array):
     # flatten it, also for lists saved in that shape before
@@ -64,7 +76,7 @@ function Expand-Items($Items) {
 }
 
 function Read-Json([string]$Path) {
-    if (Test-Path $Path) { return @(Expand-Items (Get-Content -Raw $Path | ConvertFrom-Json)) }
+    if (Test-Path $Path) { return @(Expand-Items (Read-Text $Path | ConvertFrom-Json)) }
     return @()
 }
 
@@ -148,10 +160,11 @@ function Put-File([string]$Src, [string]$Dest) {
     Copy-Item -Path $Src -Destination $Dest -Force
 }
 
-function Restore-Files {
+function Restore-Files([string[]]$Except = @()) {
     # One file Windows will not let us write (some shared shortcuts belong to Windows itself) is
     # reported and skipped: the others, and the registry after them, are still put back
     foreach ($e in (Read-Json (Join-Path $Original 'files.json'))) {
+        if ($Except -contains $e.Path) { continue }
         try {
             if ($e.Backup -and (Test-Path -LiteralPath $e.Backup)) {
                 New-Item -ItemType Directory -Force -Path (Split-Path $e.Path) | Out-Null
@@ -190,11 +203,25 @@ function Get-SavedValue([string]$Name) {
 function Add-ProfileBlock([string]$Path, [string]$Block) {
     Save-File $Path
     $text = ''
-    if (Test-Path $Path) { $text = Get-Content -Raw $Path; if ($null -eq $text) { $text = '' } }
+    if (Test-Path $Path) { $text = Read-Text $Path }
     $text = Remove-Block $text
     if ($text -and -not $text.EndsWith("`n")) { $text += "`r`n" }
     New-Item -ItemType Directory -Force -Path (Split-Path $Path) | Out-Null
     Set-Content -Path $Path -Value ($text + $Block) -Encoding UTF8
+}
+
+function Remove-ProfileBlock([string]$Path) {
+    # Takes the macstyle lines out of a profile. True: you changed the profile after the install, so
+    # it stays as it is now, without those lines. False: Restore-Files can put the old file back.
+    if (-not (Test-Path $Path)) { return $false }
+    $text = Read-Text $Path
+    $own = Remove-Block $text
+    $old = ''
+    foreach ($e in (Read-Json (Join-Path $Original 'files.json'))) {
+        if ($e.Path -eq $Path -and $e.Backup -and (Test-Path -LiteralPath $e.Backup)) { $old = Read-Text $e.Backup }
+    }
+    if ($own -ne $text) { [IO.File]::WriteAllText($Path, $own, (New-Object Text.UTF8Encoding $true)) }
+    return ($own.Trim() -ne $old.Trim())
 }
 
 function Remove-Block([string]$Text) {
@@ -320,7 +347,7 @@ function Set-SeelenIconPack([bool]$On) {
     $file = Join-Path $env:APPDATA 'com.seelen.seelen-ui\settings.json'
     $id = '@macstyle/icons'
     $cfg = New-Object psobject
-    if (Test-Path $file) { $cfg = Get-Content -Raw $file | ConvertFrom-Json }
+    if (Test-Path $file) { $cfg = Read-Text $file | ConvertFrom-Json }
     elseif (-not $On) { return }
     $packs = @()
     if ($cfg.PSObject.Properties['activeIconPacks']) { $packs = @($cfg.activeIconPacks) }
@@ -511,7 +538,7 @@ function Get-DockPinnedBlocks([string]$Path) {
     # start of a line and its fields follow, indented. A file macstyle wrote itself is JSON.
     $blocks = New-Object System.Collections.Generic.List[string]
     if (-not $Path -or -not (Test-Path $Path)) { return ,$blocks }
-    $text = Get-Content -Raw $Path
+    $text = Read-Text $Path
     if ($text -match '^\s*\{') {
         try {
             $j = $text | ConvertFrom-Json
@@ -578,7 +605,7 @@ function Set-SeelenLook {
     $utf8 = New-Object Text.UTF8Encoding $false
     $file = Join-Path $SeelenRoot 'settings.json'
     $cfg = New-Object psobject
-    if (Test-Path $file) { $cfg = Get-Content -Raw $file | ConvertFrom-Json }
+    if (Test-Path $file) { $cfg = Read-Text $file | ConvertFrom-Json }
     $savedFile = Join-Path $Original 'seelen.json'
     if (-not (Test-Path $savedFile)) {
         $saved = @()
@@ -619,9 +646,9 @@ function Restore-SeelenLook {
     $savedFile = Join-Path $Original 'seelen.json'
     $file = Join-Path $SeelenRoot 'settings.json'
     if (-not (Test-Path $savedFile) -or -not (Test-Path $file)) { return }
-    $cfg = Get-Content -Raw $file | ConvertFrom-Json
+    $cfg = Read-Text $file | ConvertFrom-Json
     # (assigned first: Windows PowerShell 5.1 passes a JSON array down the pipeline as one item)
-    $saved = Get-Content -Raw $savedFile | ConvertFrom-Json
+    $saved = Read-Text $savedFile | ConvertFrom-Json
     foreach ($s in $saved) {
         $path = @($s.Path)
         if ($s.Exists) { Set-JsonPath $cfg $path $s.Value; continue }

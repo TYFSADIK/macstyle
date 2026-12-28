@@ -1,6 +1,10 @@
 # CI: install macstyle on Windows, check every result, uninstall and check that it is all back.
+#   tests\ci-windows.ps1 [-Exe path\to\macstyle.exe]   (default: the release build in windows\target)
+param([string]$Exe)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
+if (-not $Exe) { $Exe = Join-Path $repo 'windows\target\release\macstyle.exe' }
+$Exe = (Resolve-Path $Exe).Path
 $fail = 0
 function Check([string]$Name, [bool]$Ok, [string]$Detail = '') {
     if ($Ok) { Write-Host "PASS  $Name $Detail" } else { Write-Host "FAIL  $Name $Detail" -ForegroundColor Red; $script:fail++ }
@@ -51,8 +55,8 @@ New-Item -ItemType Directory -Force -Path (Split-Path $profiles[0]) | Out-Null
 
 $env:MACSTYLE_ALLOW_ADMIN = '1'   # CI runners are administrators; real installs refuse that
 $installLog = Join-Path $env:TEMP 'macstyle-install.log'
-& powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repo 'windows\install.ps1') -Yes *>&1 | Tee-Object -FilePath $installLog
-Check 'install.ps1 finished' ($LASTEXITCODE -eq 0) "exit $LASTEXITCODE"
+& $Exe install --yes *>&1 | Tee-Object -FilePath $installLog
+Check 'macstyle install finished' ($LASTEXITCODE -eq 0) "exit $LASTEXITCODE"
 $machineLog = Join-Path $env:ProgramData 'macstyle\machine-icons.log'
 if ((Test-Path $machineLog) -and ((Get-Content -Raw $machineLog) -match 'Error:')) { Write-Host '--- machine-icons.log'; Get-Content $machineLog | Write-Host }
 $installText = Get-Content -Raw $installLog
@@ -70,7 +74,15 @@ Check 'dark-mode watcher at sign-in' (Test-Path (Join-Path ([Environment]::GetFo
 Check 'no window buttons by default' (-not (Get-Process macstyle-buttons -ErrorAction SilentlyContinue))
 Check 'window buttons not at sign-in' (-not (Test-Path (Join-Path ([Environment]::GetFolderPath('Startup')) 'macstyle window buttons.lnk')))
 $dsExe = Join-Path $state 'bin\macstyle-darkswitch.exe'
-Check 'dark-mode watcher built (no PowerShell loop)' ((Test-Path $dsExe) -and [bool](Get-Process macstyle-darkswitch -ErrorAction SilentlyContinue))
+Check 'dark-mode watcher running (no PowerShell loop)' ((Test-Path $dsExe) -and [bool](Get-Process macstyle-darkswitch -ErrorAction SilentlyContinue))
+Check 'no console window for the watcher' ((Get-Process macstyle-darkswitch | Select-Object -First 1).MainWindowHandle -eq 0)
+$uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\macstyle'
+Check 'listed in Settings > Apps' ((RegVal $uninstallKey 'UninstallString') -like '*macstyle.exe" uninstall') (RegVal $uninstallKey 'UninstallString')
+$upd = @(Get-ScheduledTask -TaskPath '\' -ErrorAction SilentlyContinue | Where-Object { $_.TaskName -like 'macstyle update*' })
+$every5 = $upd -and (@($upd[0].Triggers)[0].DaysInterval -eq 5) -and ($upd[0].Settings.StartWhenAvailable) -and (@($upd[0].Triggers | Where-Object { $_.CimClass.CimClassName -match 'Boot|Logon' }).Count -eq 0)
+Check 'automatic update every 5 days (not at every start)' $every5 (($upd | ForEach-Object { "$($_.TaskName): $(@($_.Triggers)[0].CimClass.CimClassName) every $(@($_.Triggers)[0].DaysInterval) days" }) -join '; ')
+$check = & $Exe update --check 2>&1 | Out-String
+Check 'update check reaches GitHub' ($check -match 'up to date|new version|no release yet') $check.Trim()
 Check 'accent colour' ((RegVal 'HKCU:\Software\Microsoft\Windows\DWM' 'AccentColor') -ne $before['HKCU:\Software\Microsoft\Windows\DWM|AccentColor'])
 foreach ($p in $profiles) { Check "profile block $(Split-Path $p -Leaf) in $(Split-Path (Split-Path $p) -Leaf)" ((Test-Path $p) -and ((Get-Content -Raw $p) -match 'macstyle')) }
 $pc = RegVal 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\CLSID\{20D04FE0-3AEA-1069-A2D8-08002B30309D}\DefaultIcon' '(default)'
@@ -133,8 +145,9 @@ if (Get-Command winget -ErrorAction SilentlyContinue) {
 
 Check 'your own profile lines are intact after the install' ([IO.File]::ReadAllText($profiles[0]).Contains($word))
 [IO.File]::AppendAllText($profiles[0], "# added after the install`r`n")
-& powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repo 'windows\uninstall.ps1') -Yes
-Check 'uninstall.ps1 finished' ($LASTEXITCODE -eq 0) "exit $LASTEXITCODE"
+# from the copy Settings > Apps runs (it moves itself out of the way first)
+& (Join-Path $state 'bin\macstyle.exe') uninstall --yes
+Check 'macstyle uninstall finished' ($LASTEXITCODE -eq 0) "exit $LASTEXITCODE"
 $machineLog = Join-Path $env:ProgramData 'macstyle\machine-icons.log'
 if (Test-Path $machineLog) { Write-Host '--- machine-icons.log after uninstall'; Get-Content $machineLog | Select-Object -Last 40 | Write-Host }
 $diff = @()
@@ -167,6 +180,23 @@ Check 'window buttons removed from sign-in' (-not (Test-Path (Join-Path ([Enviro
 Check 'Windows Terminal profile removed' (-not (Test-Path $frag))
 $left = @(Get-ChildItem ([Environment]::GetFolderPath('Startup')) -Filter '*(macstyle).lnk' -ErrorAction SilentlyContinue)
 Check 'sign-in shortcuts removed' ($left.Count -eq 0) (($left | ForEach-Object Name) -join ', ')
+Check 'update task removed' (-not (Get-ScheduledTask -TaskPath '\' -ErrorAction SilentlyContinue | Where-Object { $_.TaskName -like 'macstyle update*' }))
+Check 'Settings > Apps entry removed' (-not (Test-Path $uninstallKey))
+Check 'program folder moved aside' (-not (Test-Path $state))
+
+# Every account on the computer (administrator)
+& $Exe all-users
+Check 'all-users finished' ($LASTEXITCODE -eq 0) "exit $LASTEXITCODE"
+$pf = Join-Path $env:ProgramFiles 'macstyle'
+Check 'copied to Program Files' ((Test-Path (Join-Path $pf 'macstyle.exe')) -and (Test-Path (Join-Path $pf 'macstyle-agent.exe')) -and ((Get-Content (Join-Path $pf 'version.txt')) -match '^\d+\.\d+'))
+$t = Get-ScheduledTask -TaskPath '\macstyle\' -ErrorAction SilentlyContinue
+Check 'sign-in task for every account' ([bool]($t | Where-Object { $_.TaskName -eq 'macstyle' -and @($_.Triggers)[0].CimClass.CimClassName -match 'Logon' }))
+$tu = $t | Where-Object { $_.TaskName -eq 'macstyle-update' }
+Check 'computer-wide update every 5 days' ([bool]$tu -and @($tu.Triggers)[0].DaysInterval -eq 5 -and $tu.Principal.UserId -match 'SYSTEM|S-1-5-18')
+& $Exe all-users --remove --purge
+Check 'all-users --remove --purge finished' ($LASTEXITCODE -eq 0) "exit $LASTEXITCODE"
+Check 'tasks and Program Files copy gone' ((-not (Test-Path $pf)) -and -not (Get-ScheduledTask -TaskPath '\macstyle\' -ErrorAction SilentlyContinue))
+Check 'shared icons removed again' (-not (Test-Path (Join-Path $env:ProgramData 'macstyle')))
 Write-Host ''
 Write-Host "$fail failed"
 exit $fail

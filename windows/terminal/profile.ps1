@@ -1,4 +1,4 @@
-# >>> macstyle: the prompt, suggestions, z jumps, ls with icons (remove with uninstall.ps1) >>>
+# >>> macstyle: the prompt, suggestions, z jumps, ls with icons (remove with macstyle.exe uninstall) >>>
 $env:STARSHIP_CONFIG = Join-Path $HOME '.config\macstyle\starship.toml'
 if (Get-Command starship -ErrorAction SilentlyContinue) { Invoke-Expression (& starship init powershell --print-full-init | Out-String) }
 if (Get-Command zoxide -ErrorAction SilentlyContinue) { Invoke-Expression (& { (zoxide init powershell | Out-String) }) }

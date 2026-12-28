@@ -1,0 +1,3 @@
+# Building on Linux for Windows: cargo build --target x86_64-pc-windows-gnu (tests run in Wine)
+[target.x86_64-pc-windows-gnu]
+runner = "wine"

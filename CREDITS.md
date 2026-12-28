@@ -49,7 +49,7 @@ These five copies have no version number in `metadata.json`, so extensions.gnome
 
 ## Themes, icons and cursor
 
-- **WhiteSur GTK theme** by vinceliuice: <https://github.com/vinceliuice/WhiteSur-gtk-theme>, commit `d578265`, MIT ([themes/COPYING.WhiteSur](themes/COPYING.WhiteSur)). `WhiteSur-Light` and `WhiteSur-Dark` were built with the theme's own installer. Our change: the highlight of top-bar menus in the shell theme ([patches/whitesur-menu-highlight.diff](patches/whitesur-menu-highlight.diff)). On Windows, the window buttons ([windows/buttons/macstyle-buttons.cs](windows/buttons/macstyle-buttons.cs)) are drawn in code with the colours and shapes of the theme's `labwc` button images. The install also makes `WhiteSur-Light-soft`, a copy of `WhiteSur-Light` with softer backgrounds ([lib/make-soft-theme.sh](lib/make-soft-theme.sh), [lib/map-softer.json](lib/map-softer.json)).
+- **WhiteSur GTK theme** by vinceliuice: <https://github.com/vinceliuice/WhiteSur-gtk-theme>, commit `d578265`, MIT ([themes/COPYING.WhiteSur](themes/COPYING.WhiteSur)). `WhiteSur-Light` and `WhiteSur-Dark` were built with the theme's own installer. Our change: the highlight of top-bar menus in the shell theme ([patches/whitesur-menu-highlight.diff](patches/whitesur-menu-highlight.diff)). On Windows, the window buttons ([windows/src/buttons.rs](windows/src/buttons.rs)) are drawn in code with the colours and shapes of the theme's `labwc` button images. The install also makes `WhiteSur-Light-soft`, a copy of `WhiteSur-Light` with softer backgrounds ([lib/make-soft-theme.sh](lib/make-soft-theme.sh), [lib/map-softer.json](lib/map-softer.json)).
 - **MacTahoe KDE** by vinceliuice: <https://github.com/vinceliuice/MacTahoe-kde>, LGPL-3.0 (its global themes say GPL-3.0). Not in this repository: the KDE edition downloads commit `cbf6a1f` and installs its global themes, Plasma styles, colour schemes, window decorations (assembled as its own installer does) and Kvantum theme. Our change: in both global themes, the window buttons are in macOS order, `ButtonsOnLeft=XIA` instead of `XAI`, so they stay that way when Plasma switches between light and dark.
 - **MacTahoe icon theme and cursor** by vinceliuice: <https://github.com/vinceliuice/MacTahoe-icon-theme>, GPL-3.0. Not in this repository: the install downloads commit `839848b9` and runs the theme's own installer. For Windows, `windows/icons/` holds copies of some of its icons from that commit, as SVG (the dock) and rendered to `.ico` (File Explorer, the desktop and shortcuts); the list is in `windows/icons/map.txt`.
 
@@ -85,6 +85,8 @@ The day and night pictures were scaled and cropped from 5120×2880 PNG to 3840×
 
 `install.sh`, `uninstall.sh`, [lib/](lib/) (except `frosted-icons`, see above), [bin/](bin/), [libexec/](libexec/), [systemd/](systemd/), [settings/](settings/), [terminal/](terminal/) (except `p10k-base.zsh`, see above), [windows/](windows/), [tests/](tests/) and the Downloads Fan and System Menu extensions are macstyle's own, under the GNU General Public License 3.0 ([LICENSE](LICENSE)). The Downloads Fan files are marked GPL-2.0-or-later, which allows GPL-3.0.
 
+The Windows edition is a Rust program ([windows/src/](windows/src/)). Built into `macstyle.exe` with it, each under its own licence (all allow GPL-3.0): **windows-rs** by Microsoft (<https://github.com/microsoft/windows-rs>, MIT or Apache-2.0), **serde_json**, **regex** and **sha2** (MIT or Apache-2.0), **winreg** (MIT) and **zip** (MIT), with the crates they use (listed in [windows/Cargo.lock](windows/Cargo.lock)). `macstyle.exe` also carries the macstyle files the install puts in place: the MacTahoe icons, the wallpapers, the dock theme and the terminal settings, credited above.
+
 ## Not included
 
 The SF Pro font belongs to Apple and is not shared here. macstyle uses it only if it is already installed on the computer.
@@ -104,6 +106,7 @@ Windows (installed with winget from their publishers):
 - **PowerToys**: <https://github.com/microsoft/PowerToys>, MIT.
 - **Auto Dark Mode** (Microsoft Store): <https://github.com/AutoDarkMode/Windows-Auto-Night-Mode>, GPL-3.0.
 - **Starship** (ISC), **fastfetch** (MIT), **zoxide** (MIT), **fzf** (MIT), **lsd** (Apache-2.0).
+- **PSReadLine** 2.3.6 (<https://github.com/PowerShell/PSReadLine>, BSD-2-Clause): from the PowerShell Gallery (not winget) into your own PowerShell modules folder when Windows PowerShell has only 2.0, for the grey suggestions.
 - **macOS cursors** by ful1e5: <https://github.com/ful1e5/apple_cursor>, release v2.0.1, GPL-3.0.
 - **Inter** by Rasmus Andersson: <https://github.com/rsms/inter>, v4.1, SIL Open Font License 1.1.
 - **JetBrains Mono Nerd Font**: <https://github.com/ryanoasis/nerd-fonts>, v3.5.1, SIL Open Font License 1.1.

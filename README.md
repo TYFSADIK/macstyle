@@ -62,25 +62,32 @@ The same `./install.sh`, run inside a Plasma 6 desktop (Fedora KDE 40 and newer,
 
 ### Windows 10 and 11
 
-Download the repository (**Code > Download ZIP**, then unzip) or clone it, open PowerShell in the folder (not as administrator) and run:
+Download **macstyle.exe** from the [latest release](https://github.com/TYFSADIK/macstyle/releases/latest) and double-click it, or run it in a terminal (not as administrator):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\windows\install.ps1
+.\macstyle.exe install
 ```
 
 Then sign out and back in once.
 
+- It is one program, written in Rust, with everything it needs inside it (icons, wallpapers, the dock theme, the terminal settings). Nothing else to download first, no PowerShell scripts, no execution policy to change.
+- Windows may say it protects your PC the first time (SmartScreen: the program is not signed): **More info > Run anyway**.
+- It lists itself in **Settings > Apps**, so you can uninstall it from there too.
+- **Automatic updates every 5 days**: a task in Task Scheduler (as you, no administrator) looks for a new macstyle release, checks the download against its SHA-256 checksum and sets it up quietly, and updates the apps macstyle installed with winget. If the computer was off at that time, it runs as soon as it can afterwards; it does not run at every start. The log is `%LOCALAPPDATA%\macstyle\update.log`. `macstyle.exe update` checks now; `--no-auto-update` turns it off.
+
+To build it yourself: install [Rust](https://rustup.rs), then in the `windows` folder `cargo build --release`; the program is `windows\target\release\macstyle.exe`.
+
 #### For every account on the computer
 
-To give everyone who uses the computer the same look, including people who sign in for the first time later, run this once in PowerShell **as administrator**:
+To give everyone who uses the computer the same look, including people who sign in for the first time later, run this once in a terminal **as administrator**:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\windows\allusers.ps1
+.\macstyle.exe all-users
 ```
 
-It copies macstyle to `C:\Program Files\macstyle`, sets the folder and drive icons for the whole computer, and adds the scheduled task `\macstyle\macstyle`. That task runs at every sign-in, as the person signing in, and sets macstyle up for them in the background (once per version; the first time it also installs the apps for them). Someone who runs `uninstall.ps1` for themselves is not set up again. Each person's log is `%LOCALAPPDATA%\macstyle-allusers.log`.
+It copies macstyle to `C:\Program Files\macstyle`, sets the folder and drive icons for the whole computer, and adds two scheduled tasks. `\macstyle\macstyle` runs at every sign-in, as the person signing in, and sets macstyle up for them in the background (once per version; the first time it also installs the apps for them, and every 5 days it updates those apps). `\macstyle\macstyle-update` looks for a new version every 5 days and copies it to Program Files, so everyone gets it at their next sign-in. Someone who uninstalls macstyle for themselves is not set up again. Each person's log is `%LOCALAPPDATA%\macstyle-allusers.log`.
 
-`allusers.ps1 -Remove` puts each person back at their next sign-in; once everyone has signed in, `allusers.ps1 -Remove -Purge` deletes the task and the copy in Program Files.
+`macstyle.exe all-users --remove` puts each person back at their next sign-in; once everyone has signed in, `macstyle.exe all-users --remove --purge` deletes the tasks and the copy in Program Files.
 
 ## What you get
 
@@ -150,7 +157,7 @@ There is no Space-bar Quick Look in Dolphin; its Information panel (F11) shows a
 
 - **A top bar like the macOS menu bar**, from Seelen UI (open source): the Windows logo where the Apple menu is (click it to sleep, restart, shut down, lock or sign out), the name of the app in front in bold ("Finder" on the desktop and in File Explorer), and on the right the status icons, Control Centre, notifications and the date and time ("Fri 27 Nov 2:53 AM").
 - **A dock like the macOS dock**: Finder first, then Launchpad (all your apps), the apps you had pinned, and the Trash at the end after a divider. The icons sit on the glass without tiles and **magnify under the pointer**: the icon you point at grows, its neighbours a little less, and they make room for each other (a small Seelen UI theme, [windows/seelen-theme](windows/seelen-theme)). Every screen has a dock: the main one with your apps, the others with the windows open on that screen. Seelen UI's own wallpaper is switched off so the macstyle wallpaper shows.
-- **Mac window buttons, if you want them** (`-WindowButtons`, off by default): red, yellow and green buttons drawn at the top left of app windows ([windows/buttons/macstyle-buttons.cs](windows/buttons/macstyle-buttons.cs)). Off by default because most Windows apps (Edge, Chrome, Teams, Terminal, File Explorer) draw their own title bar: Windows offers no way to remove their buttons, so the Mac ones would sit beside them and over the app's tabs.
+- **Mac window buttons, if you want them** (`--window-buttons`, off by default): red, yellow and green buttons drawn at the top left of app windows ([windows/src/buttons.rs](windows/src/buttons.rs)). Off by default because most Windows apps (Edge, Chrome, Teams, Terminal, File Explorer) draw their own title bar: Windows offers no way to remove their buttons, so the Mac ones would sit beside them and over the app's tabs.
 - **Quick Look**: press Space on a file in File Explorer to preview it (QuickLook).
 - **Spotlight**: Alt+Space searches apps, files and more (PowerToys). Only the PowerToys parts macstyle uses run: search and Keyboard Manager; nine modules that would otherwise run in the background (about 400 MB) are switched off.
 - **Dark mode on a schedule** with a tray switch (Auto Dark Mode), and **wallpapers that follow it**: the day picture in light mode, the night one in dark mode.
@@ -158,7 +165,7 @@ There is no Space-bar Quick Look in Dolphin; its Information panel (F11) shows a
 - **The macOS cursor**, the **Inter** font (close to SF Pro) and **JetBrains Mono** with icons.
 - **The same terminal**: Windows Terminal with the macstyle colours (light and dark), see-through, and PowerShell with the round-pill prompt (Starship), grey suggestions, `z` jumps, `ls` with icons and fastfetch.
 - **One bar, like macOS**: Seelen UI hides the Windows taskbar while its dock runs (it comes back if Seelen UI is closed).
-- **Mac shortcuts with the key where Cmd is**: Alt+C copy, Alt+V paste, Alt+X cut, Alt+Z undo, Alt+Shift+Z redo, Alt+A select all, Alt+S save, Alt+F find, Alt+T new tab, Alt+Shift+T reopen tab, Alt+W close, Alt+N new, Alt+P print, Alt+R reload, Alt+L address bar, Alt+Q quit (PowerToys Keyboard Manager). Ctrl works as before. Apps lose their Alt+letter menu keys; `-NoKeyboard` leaves the keyboard alone.
+- **Mac shortcuts with the key where Cmd is**: Alt+C copy, Alt+V paste, Alt+X cut, Alt+Z undo, Alt+Shift+Z redo, Alt+A select all, Alt+S save, Alt+F find, Alt+T new tab, Alt+Shift+T reopen tab, Alt+W close, Alt+N new, Alt+P print, Alt+R reload, Alt+L address bar, Alt+Q quit (PowerToys Keyboard Manager). Ctrl works as before. Apps lose their Alt+letter menu keys; `--no-keyboard` leaves the keyboard alone.
 - **Quiet, like a Mac**: no sounds for clicks, folders, devices and the like; notifications and alerts keep theirs.
 - **The lock screen** shows the same picture as the desktop (Windows Spotlight off; the uninstall switches it back on, or puts your own picture back).
 - **File Explorer like Finder**: file names without extensions, no status bar or tick boxes, no OneDrive banners, Gallery out of the sidebar (Home, with your recent files, stays: it is Finder's Recents).
@@ -172,7 +179,7 @@ Windows cannot move an app's own window buttons or put its menus in the top bar:
 
 Packages: the top-bar menu libraries (libdbusmenu), the Apps Menu extension, Sushi (Quick Look), and for the terminal zsh, zsh-autosuggestions, zsh-syntax-highlighting, fzf, zoxide, fastfetch and lsd (downloaded from their projects where the distribution does not package them). GNOME 47 and older also get `sassc` to build the theme.
 
-**Windows.** Apps with winget, started right away and at every sign-in (a shortcut in your Startup folder for Seelen UI and QuickLook; PowerToys and Auto Dark Mode set that up themselves); fonts for your account only (no administrator); the cursor, wallpaper, accent and taskbar settings in your part of the registry; icons: desktop icons in your part of the registry, a hidden desktop.ini in your own folders, the icon of matching app shortcuts, and an icon pack, the top bar and dock layout and a few settings in Seelen UI (`%APPDATA%\com.seelen.seelen-ui`, each saved first); with administrator (asked once, `-NoAdmin` skips it) the icon of every folder and the C: drive and of the shortcuts shared by all users, from `%ProgramData%\macstyle`; a dark-mode watcher (`%LOCALAPPDATA%\macstyle\bin\macstyle-darkswitch.exe`, built during the install with the C# compiler that is part of Windows; it sleeps until the theme changes) started from your Startup folder, and with `-WindowButtons` the window-button program next to it; the macstyle dock theme in `%APPDATA%\com.seelen.seelen-ui\themes\macstyle-dock`; PowerToys' unused modules switched off in its settings (saved first); a marked block in your PowerShell profiles; a Windows Terminal profile.
+**Windows.** Apps with winget, started right away and at every sign-in (a shortcut in your Startup folder for Seelen UI and QuickLook; PowerToys and Auto Dark Mode set that up themselves); fonts for your account only (no administrator); the cursor, wallpaper, accent and taskbar settings in your part of the registry; icons: desktop icons in your part of the registry, a hidden desktop.ini in your own folders, the icon of matching app shortcuts, and an icon pack, the top bar and dock layout and a few settings in Seelen UI (`%APPDATA%\com.seelen.seelen-ui`, each saved first); with administrator (asked once, `--no-admin` skips it) the icon of every folder and the C: drive and of the shortcuts shared by all users, from `%ProgramData%\macstyle`; macstyle itself in `%LOCALAPPDATA%\macstyle\bin` (`macstyle.exe`, and the same program without a console window under the names its background parts run as: `macstyle-darkswitch.exe`, the dark-mode watcher, which sleeps until the theme changes and is started from your Startup folder; with `--window-buttons`, `macstyle-buttons.exe`; and `macstyle-update.exe`, started every 5 days by the task `macstyle update` in Task Scheduler) and its entry in Settings > Apps; the macstyle dock theme in `%APPDATA%\com.seelen.seelen-ui\themes\macstyle-dock`; PowerToys' unused modules switched off in its settings (saved first); a marked block in your PowerShell profiles; a Windows Terminal profile.
 
 **KDE Plasma.** Everything goes into your home folder, except two packages (Kvantum and gdbus) and, for the terminal, the same packages as above: MacTahoe KDE (global theme, Plasma style, colours, window decorations, Kvantum theme) in `~/.local/share` and `~/.config/Kvantum`; MacTahoe icons and cursor (and the frosted icons, if you ask for them); three Plasma widgets in `~/.local/share/plasma/plasmoids`; six day-and-night wallpaper packages in `~/.local/share/wallpapers`; two Konsole profiles; a small service (`macstyle-kde-darkswitch`, a systemd user unit) that switches Konsole and the top bar's window buttons with the theme. The KDE settings files it changes (`kdeglobals`, `kwinrc`, the panels and others) are each saved whole before the first change and put back whole by the uninstall.
 
@@ -182,29 +189,32 @@ Before changing anything, the first run saves your settings and every file it re
 
 | Linux | Windows | What it does |
 |---|---|---|
-| `-y`, `--yes` | `-Yes` | Answer every question with its default (no prompts). |
+| `-y`, `--yes` | `--yes` | Answer every question with its default (no prompts). |
 | `--no-packages` | | Skip everything that needs `sudo`. |
-| `--no-apps` | `-NoApps` | Linux: leave VS Code, Chrome and Firefox alone. Windows: no dock, top bar, Quick Look, search or dark-mode apps. |
-| `--no-terminal` | `-NoTerminal` | Leave the terminal and the shell alone. |
-| | `-NoIcons` | Leave all icons alone. |
-| | `-NoKeyboard` | No Mac shortcuts with Alt. |
-| | `-WindowButtons` | Also draw Mac window buttons at the top left of app windows (see above). |
-| | `-NoAdmin` | Skip the step that needs administrator (every folder, the C: drive, shared shortcuts). |
+| `--no-apps` | `--no-apps` | Linux: leave VS Code, Chrome and Firefox alone. Windows: no dock, top bar, Quick Look, search or dark-mode apps. |
+| `--no-terminal` | `--no-terminal` | Leave the terminal and the shell alone. |
+| | `--no-icons` | Leave all icons alone. |
+| | `--no-keyboard` | No Mac shortcuts with Alt. |
+| | `--window-buttons` | Also draw Mac window buttons at the top left of app windows (see above). |
+| | `--no-admin` | Skip the step that needs administrator (every folder, the C: drive, shared shortcuts). |
+| | `--no-auto-update` | No automatic update every 5 days. |
 | `--frosted-icons` | | Frosted-glass icons, light and dark, on GNOME and KDE Plasma. |
 | `--force` | | Run on a distribution macstyle does not know (without packages). |
+
+On Windows the options of the PowerShell version (`-Yes`, `-NoApps`, `-WindowButtons`...) still work.
 
 ## Uninstall
 
 ```bash
-./uninstall.sh                                                    # Linux
-powershell -ExecutionPolicy Bypass -File .\windows\uninstall.ps1  # Windows
+./uninstall.sh            # Linux
+.\macstyle.exe uninstall  # Windows (or Settings > Apps > macstyle > Uninstall)
 ```
 
-It brings back the settings and files saved by the first install, removes what the install added and stops the background services. Then log out and back in. On Linux the packages stay installed (they are harmless); on Windows it offers to uninstall the apps it installed (`-KeepApps` keeps them).
+It brings back the settings and files saved by the first install, removes what the install added and stops the background services. Then log out and back in. On Linux the packages stay installed (they are harmless); on Windows it offers to uninstall the apps it installed (`--keep-apps` keeps them) and removes the automatic update. It also undoes an install made by the PowerShell version of macstyle.
 
 ## Tested
 
-Every push installs macstyle on Fedora 43, 44 and 45, Ubuntu 24.04 and 26.04, Debian 12 and 13, Arch and openSUSE Tumbleweed (GNOME), Fedora 43 and 44, Ubuntu 26.04, Debian 13, Arch and openSUSE Tumbleweed (KDE Plasma), and Windows Server 2025, in CI ([tests/](tests/)). On Linux it opens zsh and checks that the prompt, the suggestions, the history search and the coloured commands load without an error, starts GNOME Shell (headless) and checks that every switched-on extension is running, takes a screenshot, uninstalls, and checks that the settings are back exactly as they were. On Windows it checks the fonts, cursor, wallpaper, dark-mode watcher, the top bar and dock layout, folder icons, PowerShell profiles, prompt and Windows Terminal profile, uninstalls and checks the registry, the folders and Seelen UI's settings are back. The Windows edition is also tried on a real Windows 11 laptop (build 26300) before a release.
+Every push installs macstyle on Fedora 43, 44 and 45, Ubuntu 24.04 and 26.04, Debian 12 and 13, Arch and openSUSE Tumbleweed (GNOME), Fedora 43 and 44, Ubuntu 26.04, Debian 13, Arch and openSUSE Tumbleweed (KDE Plasma), and Windows Server 2025, in CI ([tests/](tests/)). On Linux it opens zsh and checks that the prompt, the suggestions, the history search and the coloured commands load without an error, starts GNOME Shell (headless) and checks that every switched-on extension is running, takes a screenshot, uninstalls, and checks that the settings are back exactly as they were. On Windows it builds macstyle.exe and runs its unit tests, checks the fonts, cursor, wallpaper, dark-mode watcher, the top bar and dock layout, folder icons, PowerShell profiles, prompt, Windows Terminal profile, the Settings > Apps entry and the update task (every 5 days, not at start-up), uninstalls and checks the registry, the folders and Seelen UI's settings are back, then sets it up for every account and removes that again. The same program is also cross-built on Linux and tested in Wine ([tests/wine-windows.sh](tests/wine-windows.sh)), down to every registry value and file being back after the uninstall. The Windows edition is also tried on a real Windows 11 laptop (build 26300) before a release.
 
 ![The macstyle desktop on Fedora 45, 44 and 43, Ubuntu 26.04 and 24.04, Arch Linux, Debian 13 and 12, and openSUSE Tumbleweed, each with the top bar and the dock, as captured by the install test](docs/screenshots/tested.jpg)
 

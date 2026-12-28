@@ -70,13 +70,38 @@ jobs:
     runs-on: windows-2025
     steps:
       - uses: actions/checkout@v4
-      - name: PSScriptAnalyzer
+      - name: Build macstyle.exe (Rust), unit tests, Clippy
+        working-directory: windows
+        run: |
+          cargo build --release --locked
+          cargo test --release --locked
+          cargo clippy --release --locked -- -D warnings
+      - name: PSScriptAnalyzer (the PowerShell profile lines and the test)
         shell: pwsh
         run: |
           Install-Module PSScriptAnalyzer -Force -Scope CurrentUser
-          $r = Invoke-ScriptAnalyzer -Path windows -Recurse -Severity Error
+          $r = @(Invoke-ScriptAnalyzer -Path windows\terminal -Recurse -Severity Error) + @(Invoke-ScriptAnalyzer -Path tests\ci-windows.ps1 -Severity Error)
           $r | Format-Table -AutoSize
           if ($r) { exit 1 }
-      - name: Install, check, uninstall, check
+      - name: Install, check, uninstall, check, every account
         shell: powershell
-        run: .\tests\ci-windows.ps1
+        run: .\tests\ci-windows.ps1 -Exe windows\target\release\macstyle.exe
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: macstyle-windows
+          path: windows/target/release/macstyle.exe
+          if-no-files-found: ignore
+
+  windows-wine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cross-build for Windows and run the tests in Wine
+        run: |
+          sudo dpkg --add-architecture i386 && sudo apt-get update -q
+          sudo apt-get install -y -q gcc-mingw-w64-x86-64 wine64 wine
+          rustup target add x86_64-pc-windows-gnu
+          cd windows && cargo build --release --locked --target x86_64-pc-windows-gnu
+          WINEDEBUG=-all cargo test --release --locked --target x86_64-pc-windows-gnu
+          cd .. && WINEPREFIX=$RUNNER_TEMP/wine tests/wine-windows.sh

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Compares two registry exports (regedit /E, UTF-16): every key and value. Keys Windows itself
-creates while macstyle runs (the certificate store on the first HTTPS download, Explorer's caches)
+creates while macstyle runs (the certificate store on the first HTTPS download, Explorer's caches,
+Wine's font cache)
 are left out. Prints the differences; exit code 1 when there are any."""
 import re, sys
-NOISE = re.compile(r'(?i)\\(SystemCertificates|MuiCache|RecentDocs|Streams|SessionInfo|UserAssist|BagMRU|Bags)(\\|$)')
+NOISE = re.compile(r'(?i)(\\Wine\\Fonts\\Cache)|\\(SystemCertificates|MuiCache|RecentDocs|Streams|SessionInfo|UserAssist|BagMRU|Bags)(\\|$)')
 def load(path):
     keys, cur = {}, None
     data = open(path, 'rb').read().decode('utf-16', errors='replace').replace('\r', '')

@@ -147,6 +147,21 @@ def main():
         for t in ("MacTahoe-light", "MacTahoe-dark"):
             check(f"icon theme {t}", os.path.isfile(os.path.join(DATA, "icons", t, "index.theme")))
         check("zsh prompt block", "# >>> macstyle terminal" in open(os.path.join(HOME, ".zshrc")).read())
+        # what macstyle 2.1 adds
+        prog = os.path.join(HOME, ".local", "bin", "macstyle")
+        v = subprocess.run([prog, "version"], capture_output=True, text=True).stdout.strip()
+        check("the macstyle program in ~/.local/bin", v.startswith("macstyle "), v)
+        close = subprocess.run(["kreadconfig6", "--file", "kglobalshortcutsrc", "--group", "kwin", "--key", "Window Close"],
+                               capture_output=True, text=True).stdout.strip()
+        check("Mac shortcut: Meta+Q closes", "Meta+Q" in close, close)
+        check("new windows in the middle", kread("kwinrc", "Windows", "Placement") == "Centered", kread("kwinrc", "Windows", "Placement"))
+        check("font: Inter", kread("kdeglobals", "General", "font").startswith("Inter"), kread("kdeglobals", "General", "font"))
+        check("Activity Monitor launcher", os.path.isfile(os.path.join(DATA, "applications", "macstyle-activity-monitor.desktop")))
+        dark = subprocess.run([prog, "dark"], capture_output=True, text=True).stdout
+        check("macstyle dark knows the sun's times", "sunrise" in dark and "sunset" in dark, dark.strip())
+        doc = subprocess.run([prog, "doctor"], capture_output=True, text=True)
+        check("macstyle doctor finds nothing wrong", doc.returncode == 0 and "Everything is in order" in doc.stdout,
+              (doc.stdout + doc.stderr)[-300:].replace("\n", " | "))
     elif what == "dark":
         check("MacTahoe Dark applied", kread("kdeglobals", "General", "ColorScheme") == "MacTahoeDark", kread("kdeglobals", "General", "ColorScheme"))
         check("top bar's window buttons: dark", title_buttons() == "MacTahoe-Dark", title_buttons())

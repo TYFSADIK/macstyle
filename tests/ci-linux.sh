@@ -80,6 +80,14 @@ dconf dump / > /tmp/before.ini
 ./install.sh --yes
 python3 tests/verify.py installed /tmp/before.ini
 ext_status=0   # go on after a failed check: the uninstall must be checked too
+# The extras switch off and on: off puts back exactly what was there
+"$HOME/.local/bin/macstyle" config shortcuts off >/dev/null
+python3 tests/verify.py shortcuts-off /tmp/before.ini || ext_status=$?
+"$HOME/.local/bin/macstyle" config shortcuts on >/dev/null
+"$HOME/.local/bin/macstyle" config night-shift on >/dev/null
+"$HOME/.local/bin/macstyle" config dynamic-wallpaper on >/dev/null
+python3 tests/verify.py dynamic || ext_status=$?
+"$HOME/.local/bin/macstyle" config dynamic-wallpaper off >/dev/null
 python3 tests/zsh-check.py || ext_status=$?
 # Downloads unpinned; the terminal, which is installed on every image, so that the dock has an icon
 app=org.gnome.Terminal.desktop
@@ -107,7 +115,7 @@ gdbus call --session --dest org.gnome.Shell.Screenshot --object-path /org/gnome/
     --method org.gnome.Shell.Screenshot.Screenshot false false /tmp/desktop-light.png >/dev/null || true
 gsettings set org.gnome.desktop.interface color-scheme prefer-dark
 # what macstyle-darkswitch does at a real login (no systemd user session in the container)
-sh "$HOME/.local/bin/macstyle-darkswitch" >/dev/null 2>&1 &
+"$HOME/.local/bin/macstyle" darkswitch >/dev/null 2>&1 &
 switch=$!
 sleep 10   # Dash2Dock Lite can take some seconds to show its icons again
 python3 tests/verify.py frosted dark || ext_status=$?

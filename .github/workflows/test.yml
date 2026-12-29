@@ -9,16 +9,31 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: ShellCheck
-        run: shellcheck -x install.sh uninstall.sh lib/*.sh bin/macstyle-darkswitch bin/macstyle-appfollow libexec/downloads-stack tests/ci-linux.sh || true
-      - name: ShellCheck (must pass)
-        run: shellcheck -x install.sh uninstall.sh lib/distro.sh lib/common.sh lib/files.sh lib/shared.sh bin/macstyle-darkswitch tests/ci-linux.sh kde/install.sh kde/uninstall.sh bin/macstyle-kde-darkswitch tests/ci-kde.sh tests/kde-session.sh
-      - name: Python
-        run: python3 -m py_compile lib/*.py tests/*.py
-      - name: Frosted icons (unit tests)
-        run: python3 lib/frosted-icons/tests/test_convert.py
+      - name: ShellCheck (the wrappers and the test scripts)
+        run: shellcheck -x install.sh uninstall.sh linux/macstyle.sh tests/ci-linux.sh tests/ci-kde.sh tests/kde-session.sh
+      - name: Python (the test checks)
+        run: python3 -m py_compile tests/*.py
+
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build macstyle for Linux (Rust, static), unit tests, Clippy
+        working-directory: linux
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q musl-tools
+          rustup target add x86_64-unknown-linux-musl
+          rustup component add clippy
+          cargo build --release --locked --target x86_64-unknown-linux-musl
+          cargo test --release --locked --target x86_64-unknown-linux-musl
+          cargo clippy --release --locked --target x86_64-unknown-linux-musl -- -D warnings
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macstyle-linux
+          path: linux/target/x86_64-unknown-linux-musl/release/macstyle
 
   linux:
+    needs: build-linux
     strategy:
       fail-fast: false
       matrix:
@@ -33,6 +48,12 @@ jobs:
           elif command -v zypper >/dev/null; then zypper -n install --no-recommends git-core tar gzip
           else apt-get update -qq && apt-get install -y -qq git ca-certificates; fi
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: macstyle-linux
+          path: linux/target/x86_64-unknown-linux-musl/release
+      - name: The program built by build-linux
+        run: chmod 755 linux/target/x86_64-unknown-linux-musl/release/macstyle
       - name: Install, check, start GNOME Shell headless, uninstall, check
         run: bash tests/ci-linux.sh
       - uses: actions/upload-artifact@v4
@@ -43,6 +64,7 @@ jobs:
           if-no-files-found: ignore
 
   kde:
+    needs: build-linux
     strategy:
       fail-fast: false
       matrix:
@@ -57,6 +79,12 @@ jobs:
           elif command -v zypper >/dev/null; then zypper -n install --no-recommends git-core tar gzip
           else apt-get update -qq && apt-get install -y -qq git ca-certificates; fi
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: macstyle-linux
+          path: linux/target/x86_64-unknown-linux-musl/release
+      - name: The program built by build-linux
+        run: chmod 755 linux/target/x86_64-unknown-linux-musl/release/macstyle
       - name: Install Plasma, start KWin and Plasma headless, install, check, dark, uninstall, check
         run: bash tests/ci-kde.sh
       - uses: actions/upload-artifact@v4

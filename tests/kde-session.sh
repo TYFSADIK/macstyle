@@ -55,7 +55,7 @@ for pins in applications:org.kde.konsole.desktop,applications:systemsettings.des
 done
 
 QT_FORCE_STDERR_LOGGING=1 plasma-apply-lookandfeel -a com.github.vinceliuice.MacTahoe-Dark 2>&1 | grep -v xrdb || true
-sh ~/.local/bin/macstyle-kde-darkswitch   # what its systemd path unit does at a real login
+~/.local/bin/macstyle kde-darkswitch   # what its systemd path unit does at a real login
 sleep 4
 python3 tests/verify-kde.py dark || status=1
 

@@ -18,7 +18,15 @@ macstyle gives your desktop the macOS features that make daily work easier: a do
 
 ### Linux: Fedora, Ubuntu, Debian, Arch, openSUSE
 
-Open a terminal inside your GNOME or KDE Plasma desktop and run:
+macstyle for Linux is one program, written in Rust, with everything it puts on your desktop inside it (extensions, themes, wallpapers, widgets, the terminal setup). Open a terminal inside your GNOME or KDE Plasma desktop and run:
+
+```bash
+curl -LO https://github.com/TYFSADIK/macstyle/releases/latest/download/macstyle-linux-x86_64
+chmod +x macstyle-linux-x86_64
+./macstyle-linux-x86_64 install
+```
+
+(On an ARM computer: `macstyle-linux-aarch64`.) Or from a clone of the repository:
 
 ```bash
 git clone https://github.com/TYFSADIK/macstyle
@@ -26,10 +34,14 @@ cd macstyle
 ./install.sh
 ```
 
-Then **log out and log back in**: GNOME starts new extensions only at login. Inside KDE Plasma, the same command sets up the [KDE edition](#kde-plasma).
+`./install.sh` uses the program built in `linux/` if there is one, builds it if Rust is installed, or downloads the release for your processor and checks it against its SHA-256.
+
+Then **log out and log back in**: GNOME starts new extensions only at login. Inside KDE Plasma, the same command sets up the [KDE edition](#kde-plasma). From then on the program is `macstyle` (in `~/.local/bin`).
 
 - Type it without `sudo`. It asks for your password itself, once, for a few small packages and a Firefox setting.
-- It takes a minute or two. It downloads the MacTahoe icon theme, a terminal font and Powerlevel10k, and on older GNOME versions the extensions and theme made for that version.
+- It takes a minute or two. It downloads the MacTahoe icon theme, a terminal font, the Inter font and Powerlevel10k, and on older GNOME versions the extensions and theme made for that version.
+- It needs nothing else: no Python, no git, no curl. The program is static, so the same file runs on every distribution below.
+- To build it yourself: install [Rust](https://rustup.rs), then in the `linux` folder `cargo build --release`; the program is `linux/target/release/macstyle`.
 - If `git` is missing: `sudo dnf install git` (Fedora), `sudo apt install git` (Ubuntu, Debian), `sudo pacman -S git` (Arch) or `sudo zypper install git` (openSUSE).
 - Distributions made from these (Linux Mint, Pop!_OS, Zorin, Manjaro, EndeavourOS, CachyOS, Nobara...) are treated like the one they come from, as long as the desktop is GNOME 43 or newer, or Plasma 6. They are not tested one by one.
 - On Arch, update first (`sudo pacman -Syu`). On openSUSE, `sudo` asks for the root password.
@@ -121,7 +133,7 @@ Click **Downloads** in the dock and your newest files fan out, with thumbnails (
 |---|---|
 | ![The desktop with Dark Style off](docs/screenshots/light.jpg) | ![The desktop with Dark Style on](docs/screenshots/dark.jpg) |
 
-With `./install.sh --frosted-icons`, the icons are frosted glass, in light and dark; run `./install.sh` without it to go back to the normal ones.
+With `macstyle install --frosted-icons` (or later `macstyle config icons frosted`), the icons are frosted glass, in light and dark; `macstyle config icons normal` goes back to the normal ones.
 
 Turn on **Dark Style** in Quick Settings and apps, top bar, dock, icons, window shadows, the terminal and the wallpaper all follow (each wallpaper has a day and a night picture).
 
@@ -138,6 +150,38 @@ Turn on **Dark Style** in Quick Settings and apps, top bar, dock, icons, window 
 
 Quick Look (press Space on a file in Files), a blurred translucent top bar and dock, rounded corners on every window, a matching second top bar on a second monitor, Alt+Tab as a cover flow, a "magic lamp" minimize, desktop icons, clipboard history, Caffeine, and six day-and-night wallpaper pairs from KDE in Settings > Appearance.
 
+#### New in 2.1: more of the Mac, and the macstyle command
+
+Each of these is on unless the table says otherwise; `macstyle config NAME on|off` switches one, and switching it off puts back exactly what you had.
+
+| | What it does | Default |
+|---|---|---|
+| **Mac shortcuts** | Super is where Cmd is: Super+Space search (Spotlight), Super+Q and Super+W close, Super+H hide, Ctrl+Super+F full screen, Ctrl+Super+Q lock, Shift+Super+3, 4 and 5 screenshots, Super+, Settings, Ctrl+Shift+Esc Activity Monitor, Super+Alt+Esc Force Quit. The keyboard layout switch moves to Ctrl+Super+Space. `macstyle shortcuts` lists them. | on |
+| **Auto Dark** | Dark mode at sunset, light at sunrise, like macOS's Auto appearance. The times come from your time zone, so no location service is asked. A switch you make by hand stays until the next sunrise or sunset. `macstyle dark auto` or `manual`, `on`, `off`, `toggle`. | on |
+| **Touchpad like a Mac** | Tap to click, natural scrolling, two-finger right click, a quicker pointer. | on |
+| **Inter and quiet sounds** | Inter (close to SF Pro) as the interface font when SF Pro is not installed; no click and event sounds (alerts keep theirs). | on |
+| **Activity Monitor** | In the app grid and on Ctrl+Shift+Esc: the system monitor this computer has (Mission Center, Resources, System Monitor), or `macstyle top`, an Activity Monitor in the terminal: CPU, memory, swap, disk and network with a minute of history, every process with its CPU and memory, search, sorting, Quit and Force Quit. | on |
+| **Centred windows**, **weekday in the clock** | New windows open in the middle; the top bar's clock shows the day (GNOME). | on |
+| **Night Shift** | Warmer screen colours from sunset to sunrise, at the same times as Auto Dark. | off |
+| **Dynamic wallpaper** | The wallpaper changes slowly at sunrise and sunset, from its day picture to its night one (GNOME). | off |
+| **Automatic updates** | Every 5 days (not at every start) macstyle looks for a new release, checks it against its SHA-256 and sets itself up again with your choices. `macstyle update` looks now. | on |
+
+And the `macstyle` command:
+
+```text
+macstyle config [NAME VALUE]  see or change the extras, the wallpaper, the icons (normal or
+                              frosted), the accent colour (GNOME 47+), the dock's size and side
+macstyle dark [on|off|toggle|auto|manual]
+macstyle wallpaper [NAME|next]
+macstyle shortcuts            the Mac keyboard shortcuts
+macstyle top                  Activity Monitor in the terminal
+macstyle doctor [--fix]       check that everything works (extensions, themes, services), and repair it
+macstyle update [--check]     look for a new version now
+macstyle uninstall            put everything back
+```
+
+Tab completion for `macstyle` comes with the macstyle terminal.
+
 ### KDE Plasma
 
 - **A top bar** with a system menu like the Apple menu (About This Computer, System Settings, Force Quit, Sleep, Restart, Shut Down, Lock Screen, Log Out), the menus of the app in front (KDE and Qt apps: Dolphin, Kate, Konsole, Okular and more), the tray and the clock.
@@ -147,7 +191,7 @@ Quick Look (press Space on a file in Files), a blurred translucent top bar and d
 - **Window buttons on the left**, in macOS order (close, minimize, maximize).
 - **MacTahoe** for everything: the global theme in light and dark, the Plasma style, colours, window decorations, Kvantum for Qt and KDE apps, the icons and the cursor.
 - **Dark mode**: choose MacTahoe Dark in System Settings > Colors & Themes > Global Theme (Plasma 6.5 and newer can also switch by itself at sunset). Apps, panels, icons, the wallpaper and Konsole follow.
-- **Frosted-glass icons**, if you want them: `./install.sh --frosted-icons` makes light and dark frosted versions of the MacTahoe icons, and they switch with the theme. The normal MacTahoe icons stay as they are.
+- **Frosted-glass icons**, if you want them: `macstyle config icons frosted` makes light and dark frosted versions of the MacTahoe icons, and they switch with the theme. The normal MacTahoe icons stay as they are.
 - **The same terminal**: Konsole with the macstyle colours (light and dark), see-through with blur, and zsh with the round-pill prompt.
 - **Spotlight**: Alt+Space searches apps, files and more (KRunner, part of Plasma).
 
@@ -175,13 +219,13 @@ Windows cannot move an app's own window buttons or put its menus in the top bar:
 
 ## What the install changes
 
-**Linux.** Everything goes into your home folder, except the packages and one Firefox setting: GNOME extensions in `~/.local/share/gnome-shell/extensions`; WhiteSur themes in `~/.themes`; MacTahoe icons and cursor (and the frosted icons, if you ask for them) in `~/.local/share/icons`; wallpapers; two small background services (systemd user units: `macstyle-darkswitch` follows Dark Style, `macstyle-appfollow` sets up Chromium and Electron apps); launcher copies so Chromium, Electron apps and Firefox run as X11 apps whose menus reach the top bar; a Firefox default in `/etc/firefox/policies/policies.json` (Debian's Firefox ESR: `/usr/lib/firefox-esr/distribution/policies.json`); for the terminal, two marked blocks in `~/.zshrc` and configs in `~/.config`. Your login shell does not change: the terminal app runs zsh.
+**Linux.** Everything goes into your home folder, except the packages and one Firefox setting: GNOME extensions in `~/.local/share/gnome-shell/extensions`; WhiteSur themes in `~/.themes`; MacTahoe icons and cursor (and the frosted icons, if you ask for them) in `~/.local/share/icons`; wallpapers; the `macstyle` program in `~/.local/bin`; small background services, all the same program (systemd user units: `macstyle-darkswitch` follows Dark Style and does Auto Dark, `macstyle-appfollow` sets up Chromium and Electron apps, `macstyle-update.timer` looks for a new version every 5 days); the Inter font in `~/.local/share/fonts`; an Activity Monitor launcher; for the extras, GNOME's own settings (shortcuts, touchpad, sounds, Night Light), each put back by the uninstall; launcher copies so Chromium, Electron apps and Firefox run as X11 apps whose menus reach the top bar; a Firefox default in `/etc/firefox/policies/policies.json` (Debian's Firefox ESR: `/usr/lib/firefox-esr/distribution/policies.json`); for the terminal, two marked blocks in `~/.zshrc` and configs in `~/.config`. Your login shell does not change: the terminal app runs zsh.
 
 Packages: the top-bar menu libraries (libdbusmenu), the Apps Menu extension, Sushi (Quick Look), and for the terminal zsh, zsh-autosuggestions, zsh-syntax-highlighting, fzf, zoxide, fastfetch and lsd (downloaded from their projects where the distribution does not package them). GNOME 47 and older also get `sassc` to build the theme.
 
 **Windows.** Apps with winget, started right away and at every sign-in (a shortcut in your Startup folder for Seelen UI and QuickLook; PowerToys and Auto Dark Mode set that up themselves); fonts for your account only (no administrator); the cursor, wallpaper, accent and taskbar settings in your part of the registry; icons: desktop icons in your part of the registry, a hidden desktop.ini in your own folders, the icon of matching app shortcuts, and an icon pack, the top bar and dock layout and a few settings in Seelen UI (`%APPDATA%\com.seelen.seelen-ui`, each saved first); with administrator (asked once, `--no-admin` skips it) the icon of every folder and the C: drive and of the shortcuts shared by all users, from `%ProgramData%\macstyle`; macstyle itself in `%LOCALAPPDATA%\macstyle\bin` (`macstyle.exe`, and the same program without a console window under the names its background parts run as: `macstyle-darkswitch.exe`, the dark-mode watcher, which sleeps until the theme changes and is started from your Startup folder; with `--window-buttons`, `macstyle-buttons.exe`; and `macstyle-update.exe`, started every 5 days by the task `macstyle update` in Task Scheduler) and its entry in Settings > Apps; the macstyle dock theme in `%APPDATA%\com.seelen.seelen-ui\themes\macstyle-dock`; PowerToys' unused modules switched off in its settings (saved first); a marked block in your PowerShell profiles; a Windows Terminal profile.
 
-**KDE Plasma.** Everything goes into your home folder, except two packages (Kvantum and gdbus) and, for the terminal, the same packages as above: MacTahoe KDE (global theme, Plasma style, colours, window decorations, Kvantum theme) in `~/.local/share` and `~/.config/Kvantum`; MacTahoe icons and cursor (and the frosted icons, if you ask for them); three Plasma widgets in `~/.local/share/plasma/plasmoids`; six day-and-night wallpaper packages in `~/.local/share/wallpapers`; two Konsole profiles; a small service (`macstyle-kde-darkswitch`, a systemd user unit) that switches Konsole and the top bar's window buttons with the theme. The KDE settings files it changes (`kdeglobals`, `kwinrc`, the panels and others) are each saved whole before the first change and put back whole by the uninstall.
+**KDE Plasma.** Everything goes into your home folder, except two packages (Kvantum and gdbus) and, for the terminal, the same packages as above: MacTahoe KDE (global theme, Plasma style, colours, window decorations, Kvantum theme) in `~/.local/share` and `~/.config/Kvantum`; MacTahoe icons and cursor (and the frosted icons, if you ask for them); three Plasma widgets in `~/.local/share/plasma/plasmoids`; six day-and-night wallpaper packages in `~/.local/share/wallpapers`; two Konsole profiles; small services, all the `macstyle` program in `~/.local/bin` (`macstyle-kde-darkswitch` switches Konsole and the top bar's window buttons with the theme, `macstyle-autodark` switches the theme at sunset and sunrise, `macstyle-update.timer` looks for a new version every 5 days); for the extras, the shortcuts (`kglobalshortcutsrc`), the touchpad (`kcminputrc`), the font and Night Color. The KDE settings files it changes (`kdeglobals`, `kwinrc`, the panels and others) are each saved whole before the first change and put back whole by the uninstall.
 
 Before changing anything, the first run saves your settings and every file it replaces (Linux: `~/.local/state/macstyle/original/`, Windows: `%LOCALAPPDATA%\macstyle\original\`). Running the install again is safe: it keeps that first copy.
 
@@ -197,24 +241,28 @@ Before changing anything, the first run saves your settings and every file it re
 | | `--no-keyboard` | No Mac shortcuts with Alt. |
 | | `--window-buttons` | Also draw Mac window buttons at the top left of app windows (see above). |
 | | `--no-admin` | Skip the step that needs administrator (every folder, the C: drive, shared shortcuts). |
-| | `--no-auto-update` | No automatic update every 5 days. |
-| `--frosted-icons` | | Frosted-glass icons, light and dark, on GNOME and KDE Plasma. |
+| `--frosted-icons` | | Frosted-glass icons, light and dark, on GNOME and KDE Plasma (`--normal-icons` goes back). |
+| `--wallpaper NAME` | | The wallpaper to start with: mountain, sub-arctic, coast, waterfall, orionids or nuvole. |
+| `--no-shortcuts` | | No Mac keyboard shortcuts. |
+| `--no-auto-dark`, `--night-shift`, `--dynamic-wallpaper` | | Auto Dark off; Night Shift on; the dynamic wallpaper on. |
+| `--no-touchpad`, `--no-inter`, `--no-quiet` | | Leave the touchpad, the font or the sounds alone. |
+| `--no-auto-update` | `--no-auto-update` | No automatic update every 5 days. |
 | `--force` | | Run on a distribution macstyle does not know (without packages). |
 
-On Windows the options of the PowerShell version (`-Yes`, `-NoApps`, `-WindowButtons`...) still work.
+On Linux your choices are kept (`~/.local/state/macstyle/config.json`) for the next run and for the automatic updates; `macstyle config` changes them later. On Windows the options of the PowerShell version (`-Yes`, `-NoApps`, `-WindowButtons`...) still work.
 
 ## Uninstall
 
 ```bash
-./uninstall.sh            # Linux
+macstyle uninstall        # Linux (or ./uninstall.sh in the repository)
 .\macstyle.exe uninstall  # Windows (or Settings > Apps > macstyle > Uninstall)
 ```
 
-It brings back the settings and files saved by the first install, removes what the install added and stops the background services. Then log out and back in. On Linux the packages stay installed (they are harmless); on Windows it offers to uninstall the apps it installed (`--keep-apps` keeps them) and removes the automatic update. It also undoes an install made by the PowerShell version of macstyle.
+It brings back the settings and files saved by the first install, removes what the install added and stops the background services. Then log out and back in. On Linux the packages stay installed (they are harmless); on Windows it offers to uninstall the apps it installed (`--keep-apps` keeps them) and removes the automatic update. It also undoes an install made by the shell version of macstyle (Linux) or the PowerShell version (Windows).
 
 ## Tested
 
-Every push installs macstyle on Fedora 43, 44 and 45, Ubuntu 24.04 and 26.04, Debian 12 and 13, Arch and openSUSE Tumbleweed (GNOME), Fedora 43 and 44, Ubuntu 26.04, Debian 13, Arch and openSUSE Tumbleweed (KDE Plasma), and Windows Server 2025, in CI ([tests/](tests/)). On Linux it opens zsh and checks that the prompt, the suggestions, the history search and the coloured commands load without an error, starts GNOME Shell (headless) and checks that every switched-on extension is running, takes a screenshot, uninstalls, and checks that the settings are back exactly as they were. On Windows it builds macstyle.exe and runs its unit tests, checks the fonts, cursor, wallpaper, dark-mode watcher, the top bar and dock layout, folder icons, PowerShell profiles, prompt, Windows Terminal profile, the Settings > Apps entry and the update task (every 5 days, not at start-up), uninstalls and checks the registry, the folders and Seelen UI's settings are back, then sets it up for every account and removes that again. The same program is also cross-built on Linux and tested in Wine ([tests/wine-windows.sh](tests/wine-windows.sh)), down to every registry value and file being back after the uninstall. The Windows edition is also tried on a real Windows 11 laptop (build 26300) before a release.
+Every push installs macstyle on Fedora 43, 44 and 45, Ubuntu 24.04 and 26.04, Debian 12 and 13, Arch and openSUSE Tumbleweed (GNOME), Fedora 43 and 44, Ubuntu 26.04, Debian 13, Arch and openSUSE Tumbleweed (KDE Plasma), and Windows Server 2025, in CI ([tests/](tests/)). On Linux it first builds the macstyle program (static, Rust) with its unit tests and Clippy, then in each distribution's container installs it, checks the extras (shortcuts, touchpad, sounds, the Activity Monitor, Auto Dark's times, `macstyle doctor`), opens zsh and checks that the prompt, the suggestions, the history search and the coloured commands load without an error, starts GNOME Shell (headless) and checks that every switched-on extension is running, takes a screenshot, uninstalls, and checks that the settings are back exactly as they were. On Windows it builds macstyle.exe and runs its unit tests, checks the fonts, cursor, wallpaper, dark-mode watcher, the top bar and dock layout, folder icons, PowerShell profiles, prompt, Windows Terminal profile, the Settings > Apps entry and the update task (every 5 days, not at start-up), uninstalls and checks the registry, the folders and Seelen UI's settings are back, then sets it up for every account and removes that again. The same program is also cross-built on Linux and tested in Wine ([tests/wine-windows.sh](tests/wine-windows.sh)), down to every registry value and file being back after the uninstall. The Windows edition is also tried on a real Windows 11 laptop (build 26300) before a release.
 
 ![The macstyle desktop on Fedora 45, 44 and 43, Ubuntu 26.04 and 24.04, Arch Linux, Debian 13 and 12, and openSUSE Tumbleweed, each with the top bar and the dock, as captured by the install test](docs/screenshots/tested.jpg)
 

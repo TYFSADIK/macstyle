@@ -1,6 +1,7 @@
 name: release
-# Push a tag like v2.0.1 (the version in windows/Cargo.toml): builds macstyle.exe on Windows and
-# publishes it with its SHA-256. Installed copies pick it up within 5 days (automatic update).
+# Push a tag like v2.1.1 (the version in windows/Cargo.toml and linux/Cargo.toml): builds
+# macstyle.exe on Windows and the Linux program for x86_64 and aarch64, and publishes them with
+# their SHA-256 checksums. Installed copies pick the new version up within 5 days (automatic update).
 on:
   push:
     tags: ['v*']
@@ -10,16 +11,26 @@ permissions:
   contents: write
 
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        name: The tag matches both versions
+        run: |
+          w=$(sed -n 's/^version *= *"\(.*\)"/\1/p' windows/Cargo.toml | head -n 1)
+          l=$(sed -n 's/^version *= *"\(.*\)"/\1/p' linux/Cargo.toml | head -n 1)
+          [ "$w" = "$l" ] || { echo "windows/Cargo.toml says $w, linux/Cargo.toml says $l"; exit 1; }
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$w" ]; then echo "tag $GITHUB_REF_NAME but the version is $w"; exit 1; fi
+          echo "version=$w" >> "$GITHUB_OUTPUT"
+
   windows:
+    needs: version
     runs-on: windows-2025
     steps:
       - uses: actions/checkout@v4
-      - name: The tag matches the version
-        shell: pwsh
-        run: |
-          $v = (Select-String -Path windows\Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
-          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$v") { throw "tag $env:GITHUB_REF_NAME but windows/Cargo.toml says $v" }
-          "VERSION=$v" | Out-File -Append $env:GITHUB_ENV
       - name: Build and test
         working-directory: windows
         run: |
@@ -32,13 +43,49 @@ jobs:
           Copy-Item windows\target\release\macstyle.exe dist\
           $h = (Get-FileHash dist\macstyle.exe -Algorithm SHA256).Hash.ToLower()
           [IO.File]::WriteAllText("$PWD\dist\macstyle.exe.sha256", "$h  macstyle.exe`n")
-      - name: Publish
-        if: github.ref_type == 'tag'
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/macstyle.exe dist/macstyle.exe.sha256 --title "macstyle $VERSION" --generate-notes
       - uses: actions/upload-artifact@v4
         with:
-          name: macstyle-windows
+          name: dist-windows
           path: dist/
+
+  linux:
+    needs: version
+    strategy:
+      matrix:
+        include:
+          - { arch: x86_64, runner: ubuntu-latest }
+          - { arch: aarch64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test (static, runs on every distribution)
+        working-directory: linux
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q musl-tools
+          rustup target add ${{ matrix.arch }}-unknown-linux-musl
+          cargo test --release --locked --target ${{ matrix.arch }}-unknown-linux-musl
+          cargo build --release --locked --target ${{ matrix.arch }}-unknown-linux-musl
+      - name: Checksum
+        run: |
+          mkdir dist
+          cp linux/target/${{ matrix.arch }}-unknown-linux-musl/release/macstyle dist/macstyle-linux-${{ matrix.arch }}
+          cd dist && sha256sum macstyle-linux-${{ matrix.arch }} > macstyle-linux-${{ matrix.arch }}.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-linux-${{ matrix.arch }}
+          path: dist/
+
+  publish:
+    needs: [version, windows, linux]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: dist-*
+          merge-multiple: true
+          path: dist
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "macstyle ${{ needs.version.outputs.version }}" --generate-notes

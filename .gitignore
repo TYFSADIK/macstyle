@@ -8,3 +8,4 @@ promo/
 # macOS Finder files
 .DS_Store
 windows/target/
+linux/target/

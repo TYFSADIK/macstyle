@@ -83,6 +83,55 @@ def installed():
         uuid = open(os.path.join(STATE, "gnome-terminal-profile")).read().strip()
         pal = run("dconf", "read", f"/org/gnome/terminal/legacy/profiles:/:{uuid}/palette")
         check("GNOME Terminal palette", pal.count("#") == 16, pal[:60])
+    extras()
+
+
+def extras():
+    """What macstyle 2.1 adds: the program itself, the Mac shortcuts, the touchpad, the other extras."""
+    prog = os.path.join(HOME, ".local/bin/macstyle")
+    version = run(prog, "version")
+    check("the macstyle program in ~/.local/bin", version.startswith("macstyle "), version)
+    close = gget("org.gnome.desktop.wm.keybindings", "close")
+    check("Mac shortcut: Super+Q closes", "<Super>q" in close, close)
+    overview = gget("org.gnome.shell.keybindings", "toggle-overview")
+    check("Mac shortcut: Super+Space searches", "<Super>space" in overview, overview)
+    custom = run("dconf", "read", "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings")
+    check("Activity Monitor shortcut", "macstyle-activity-monitor" in custom, custom[:80])
+    check("touchpad: tap to click", gget("org.gnome.desktop.peripherals.touchpad", "tap-to-click") == "true")
+    check("quiet: no event sounds", gget("org.gnome.desktop.sound", "event-sounds") == "false")
+    check("new windows in the middle", gget("org.gnome.mutter", "center-new-windows") == "true")
+    check("Activity Monitor launcher", os.path.isfile(os.path.join(HOME, ".local/share/applications/macstyle-activity-monitor.desktop")))
+    snap = run(prog, "top", "--once")
+    check("Activity Monitor (macstyle top) reads the system", snap.startswith("CPU ") and "PID" in snap, snap.splitlines()[0] if snap else "")
+    dark = run(prog, "dark")
+    check("macstyle dark knows the sun's times", "sunrise" in dark and "sunset" in dark, dark)
+    cfg = json.load(open(os.path.join(STATE, "config.json")))
+    check("choices kept in config.json", cfg.get("shortcuts") is True and cfg.get("auto-update") is True, str(cfg)[:80])
+    doc = subprocess.run([prog, "doctor"], capture_output=True, text=True)
+    check("macstyle doctor finds nothing wrong", doc.returncode == 0 and "Everything is in order" in doc.stdout, (doc.stdout + doc.stderr)[-300:].replace("\n", " | "))
+
+
+def shortcuts_off(before_path):
+    """After macstyle config shortcuts off: GNOME's own shortcuts as they were before the install."""
+    before = flat(before_path)
+    keys = ("/org/gnome/desktop/wm/keybindings/close", "/org/gnome/shell/keybindings/toggle-overview",
+            "/org/gnome/desktop/wm/keybindings/switch-input-source",
+            "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings")
+    wrong = []
+    for k in keys:
+        now = run("dconf", "read", k)
+        if now != before.get(k, ""):
+            wrong.append(f"{k}: {before.get(k)} -> {now}")
+    check("shortcuts off: GNOME's own back", not wrong, "; ".join(wrong) or "as before")
+
+
+def dynamic():
+    uri = gget("org.gnome.desktop.background", "picture-uri")
+    path = uri.strip("'").replace("file://", "")
+    ok = uri.endswith("macstyle-dynamic.xml'") and os.path.isfile(path) and "<transition" in open(path).read()
+    check("dynamic wallpaper: a slideshow of the day", ok, uri)
+    night = gget("org.gnome.settings-daemon.plugins.color", "night-light-enabled")
+    check("Night Shift on", night == "true", night)
 
 
 def frosted(mode):
@@ -231,7 +280,9 @@ def uninstalled(before_path):
         f.write(run("dconf", "dump", "/") + "\n")
     before, after = flat(before_path), flat(after_path)
     watched = ("/org/gnome/shell/", "/org/gnome/desktop/interface/", "/org/gnome/desktop/background/",
-               "/org/gnome/desktop/wm/preferences/", "/org/gnome/Ptyxis/", "/org/gnome/terminal/")
+               "/org/gnome/desktop/wm/", "/org/gnome/Ptyxis/", "/org/gnome/terminal/",
+               "/org/gnome/desktop/peripherals/", "/org/gnome/desktop/sound/", "/org/gnome/mutter/",
+               "/org/gnome/settings-daemon/")
     # keys GNOME Shell writes by itself when it runs (the test started it), not macstyle's
     shell_own = ("/org/gnome/desktop/interface/enable-animations", "/org/gnome/shell/welcome-dialog-last-shown-version")
     diff = []
@@ -254,6 +305,6 @@ def uninstalled(before_path):
 
 if __name__ == "__main__":
     mode = sys.argv[1]
-    {"installed": installed, "extensions": extensions, "frosted": lambda: frosted(sys.argv[2]),
+    {"installed": installed, "extensions": extensions, "shortcuts-off": lambda: shortcuts_off(sys.argv[2]), "dynamic": dynamic, "frosted": lambda: frosted(sys.argv[2]),
      "shell": lambda: shell(sys.argv[2]), "screenshots": lambda: screenshots(*sys.argv[2:4]), "uninstalled": lambda: uninstalled(sys.argv[2])}[mode]()
     sys.exit(failures)

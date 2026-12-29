@@ -2,8 +2,8 @@
 1 ICON "macstyle.ico"
 1 24 "macstyle.manifest"
 VS_VERSION_INFO VERSIONINFO
-FILEVERSION 2,0,0,0
-PRODUCTVERSION 2,0,0,0
+FILEVERSION 2,1,0,0
+PRODUCTVERSION 2,1,0,0
 BEGIN
   BLOCK "StringFileInfo"
   BEGIN
@@ -11,9 +11,9 @@ BEGIN
     BEGIN
       VALUE "CompanyName", "macstyle"
       VALUE "FileDescription", "macstyle: a macOS-like Windows"
-      VALUE "FileVersion", "2.0.0"
+      VALUE "FileVersion", "2.1.0"
       VALUE "ProductName", "macstyle"
-      VALUE "ProductVersion", "2.0.0"
+      VALUE "ProductVersion", "2.1.0"
       VALUE "LegalCopyright", "GPL-3.0, Taki Sadik and contributors"
       VALUE "OriginalFilename", "macstyle.exe"
     END

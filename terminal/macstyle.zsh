@@ -2,6 +2,9 @@
 # that line). It works on a bare zsh and on top of Oh My Zsh or an existing Powerlevel10k setup.
 # Each part is skipped when its package is missing.
 
+# Tab completion for the macstyle command
+fpath=(${XDG_CONFIG_HOME:-$HOME/.config}/macstyle/zsh/completions $fpath)
+
 # A comfortable zsh, only when no framework (Oh My Zsh) has set one up already.
 if (( ! $+functions[omz] )); then
   HISTFILE=${HISTFILE:-$HOME/.zsh_history}

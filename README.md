@@ -12,7 +12,7 @@ Maintained by **Taki Sadik**.
 
 ![The same desktop in light and dark: Files, the top bar with the app's menus, and the dock](docs/screenshots/desktop.jpg)
 
-macstyle gives your desktop the macOS features that make daily work easier: a dock, the app's menus in the top bar, window buttons on the left, Quick Look, and a Dark Style that switches everything at once, wallpaper included. Everything it changes is saved first, and one command puts it all back.
+macstyle gives your desktop the macOS features that make daily work easier: a dock, the app's menus in the top bar, window buttons on the left, Quick Look, Mac keyboard shortcuts, an Activity Monitor, and a Dark Style that switches everything at once, wallpaper included, by itself at sunset if you like. It keeps itself up to date. Everything it changes is saved first, and one command puts it all back.
 
 ## Install
 
@@ -150,38 +150,6 @@ Turn on **Dark Style** in Quick Settings and apps, top bar, dock, icons, window 
 
 Quick Look (press Space on a file in Files), a blurred translucent top bar and dock, rounded corners on every window, a matching second top bar on a second monitor, Alt+Tab as a cover flow, a "magic lamp" minimize, desktop icons, clipboard history, Caffeine, and six day-and-night wallpaper pairs from KDE in Settings > Appearance.
 
-#### New in 2.1: more of the Mac, and the macstyle command
-
-Each of these is on unless the table says otherwise; `macstyle config NAME on|off` switches one, and switching it off puts back exactly what you had.
-
-| | What it does | Default |
-|---|---|---|
-| **Mac shortcuts** | Super is where Cmd is: Super+Space search (Spotlight), Super+Q and Super+W close, Super+H hide, Ctrl+Super+F full screen, Ctrl+Super+Q lock, Shift+Super+3, 4 and 5 screenshots, Super+, Settings, Ctrl+Shift+Esc Activity Monitor, Super+Alt+Esc Force Quit. The keyboard layout switch moves to Ctrl+Super+Space. `macstyle shortcuts` lists them. | on |
-| **Auto Dark** | Dark mode at sunset, light at sunrise, like macOS's Auto appearance. The times come from your time zone, so no location service is asked. A switch you make by hand stays until the next sunrise or sunset. `macstyle dark auto` or `manual`, `on`, `off`, `toggle`. | on |
-| **Touchpad like a Mac** | Tap to click, natural scrolling, two-finger right click, a quicker pointer. | on |
-| **Inter and quiet sounds** | Inter (close to SF Pro) as the interface font when SF Pro is not installed; no click and event sounds (alerts keep theirs). | on |
-| **Activity Monitor** | In the app grid and on Ctrl+Shift+Esc: the system monitor this computer has (Mission Center, Resources, System Monitor), or `macstyle top`, an Activity Monitor in the terminal: CPU, memory, swap, disk and network with a minute of history, every process with its CPU and memory, search, sorting, Quit and Force Quit. | on |
-| **Centred windows**, **weekday in the clock** | New windows open in the middle; the top bar's clock shows the day (GNOME). | on |
-| **Night Shift** | Warmer screen colours from sunset to sunrise, at the same times as Auto Dark. | off |
-| **Dynamic wallpaper** | The wallpaper changes slowly at sunrise and sunset, from its day picture to its night one (GNOME). | off |
-| **Automatic updates** | Every 5 days (not at every start) macstyle looks for a new release, checks it against its SHA-256 and sets itself up again with your choices. `macstyle update` looks now. | on |
-
-And the `macstyle` command:
-
-```text
-macstyle config [NAME VALUE]  see or change the extras, the wallpaper, the icons (normal or
-                              frosted), the accent colour (GNOME 47+), the dock's size and side
-macstyle dark [on|off|toggle|auto|manual]
-macstyle wallpaper [NAME|next]
-macstyle shortcuts            the Mac keyboard shortcuts
-macstyle top                  Activity Monitor in the terminal
-macstyle doctor [--fix]       check that everything works (extensions, themes, services), and repair it
-macstyle update [--check]     look for a new version now
-macstyle uninstall            put everything back
-```
-
-Tab completion for `macstyle` comes with the macstyle terminal.
-
 ### KDE Plasma
 
 - **A top bar** with a system menu like the Apple menu (About This Computer, System Settings, Force Quit, Sleep, Restart, Shut Down, Lock Screen, Log Out), the menus of the app in front (KDE and Qt apps: Dolphin, Kate, Konsole, Okular and more), the tray and the clock.
@@ -190,12 +158,94 @@ Tab completion for `macstyle` comes with the macstyle terminal.
 - **A dock**: centred, floating, as wide as its icons, and it steps aside when a window needs the space. Plasma's dock does not magnify icons under the pointer.
 - **Window buttons on the left**, in macOS order (close, minimize, maximize).
 - **MacTahoe** for everything: the global theme in light and dark, the Plasma style, colours, window decorations, Kvantum for Qt and KDE apps, the icons and the cursor.
-- **Dark mode**: choose MacTahoe Dark in System Settings > Colors & Themes > Global Theme (Plasma 6.5 and newer can also switch by itself at sunset). Apps, panels, icons, the wallpaper and Konsole follow.
+- **Dark mode**: MacTahoe Dark at sunset and MacTahoe Light at sunrise, by itself ([Auto Dark](#extras-on-linux-new-in-21)), or by hand with `macstyle dark` or in System Settings > Colors & Themes > Global Theme. Apps, panels, icons, the wallpaper and Konsole follow.
 - **Frosted-glass icons**, if you want them: `macstyle config icons frosted` makes light and dark frosted versions of the MacTahoe icons, and they switch with the theme. The normal MacTahoe icons stay as they are.
 - **The same terminal**: Konsole with the macstyle colours (light and dark), see-through with blur, and zsh with the round-pill prompt.
 - **Spotlight**: Alt+Space searches apps, files and more (KRunner, part of Plasma).
 
 There is no Space-bar Quick Look in Dolphin; its Information panel (F11) shows a preview of the selected file.
+
+### Extras on Linux (new in 2.1)
+
+These come with the install, on GNOME and on KDE Plasma. Each one is a setting: `macstyle config NAME on` or `off` switches it at any time, and switching one off puts back exactly what you had before, not GNOME's or KDE's default.
+
+| Setting | What it does | GNOME | KDE | At install |
+|---|---|:-:|:-:|:-:|
+| `shortcuts` | Mac keyboard shortcuts, with Super where Cmd is ([the list](#mac-keyboard-shortcuts)). | yes | yes | on |
+| `auto-dark` | Dark mode at sunset, light at sunrise, like the Auto appearance on a Mac. The times are worked out from your time zone, so no location service is asked. A switch you make by hand stays until the next sunrise or sunset. | yes | yes | on |
+| `touchpad` | Tap to click, natural scrolling, two-finger right click, a slightly quicker pointer. | yes | yes | on |
+| `inter-font` | Inter, the free font closest to Apple's SF Pro, for the whole interface (if SF Pro is installed, it is used instead). | yes | yes | on |
+| `quiet-sounds` | No click and event sounds; alerts keep theirs. | yes | | on |
+| `center-windows` | New windows open in the middle of the screen. | yes | yes | on |
+| `clock-weekday` | The day of the week in the top bar's clock. | yes | | on |
+| `hot-corner` | The top-left corner opens the overview; `off` makes it a plain corner. | yes | | on |
+| `night-shift` | Warmer screen colours from sunset to sunrise, at the same times as Auto Dark. | yes | yes | off |
+| `dynamic-wallpaper` | The wallpaper fades slowly from its day picture to its night one at sunset, and back at sunrise. | yes | | off |
+| `auto-update` | Looks for a new macstyle every 5 days (not at every start), checks the download against its SHA-256 and sets itself up again with your choices. If the computer was off, it looks at the next start. The log is `~/.local/state/macstyle/update.log`. | yes | yes | on |
+
+`macstyle config` with nothing after it shows them all with their state, and also:
+
+| Setting | Values |
+|---|---|
+| `icons` | `normal` or `frosted` (frosted glass, light and dark) |
+| `wallpaper` | `mountain`, `sub-arctic`, `coast`, `waterfall`, `orionids` or `nuvole` |
+| `accent` | `blue`, `teal`, `green`, `yellow`, `orange`, `red`, `pink`, `purple`, `slate` or `default` (GNOME 47 and newer) |
+| `dock-size` | the dock's icon size in pixels, or `default` (GNOME) |
+| `dock-position` | `bottom`, `left`, `right` or `default` (GNOME) |
+
+```bash
+macstyle config night-shift on
+macstyle config dynamic-wallpaper on
+macstyle config dock-position left
+macstyle config icons frosted
+```
+
+#### Mac keyboard shortcuts
+
+| Keys | GNOME | KDE Plasma |
+|---|---|---|
+| Super+Space | search (the overview) | search (KRunner) |
+| Super+Q, Super+W | close the window | close the window |
+| Super+H | hide (minimize) | hide (minimize) |
+| Ctrl+Super+F | full screen | full screen |
+| Ctrl+Super+Q | lock the screen | lock the screen |
+| Shift+Super+3 | screenshot of the whole screen | screenshot of the whole screen |
+| Shift+Super+4 | screenshot of an area | screenshot of an area |
+| Shift+Super+5 | the screenshot tool | the screenshot tool |
+| Super+, | Settings | System Settings |
+| Super+V | notifications | |
+| Ctrl+Shift+Esc | Activity Monitor | System Monitor |
+| Super+Alt+Esc | Force Quit (Activity Monitor) | System Monitor |
+| Ctrl+Super+Space | next keyboard layout (it was Super+Space) | |
+
+GNOME and KDE's own shortcuts for the same things keep working (Alt+F4, Super+L, Print...). `macstyle shortcuts` prints the list; `macstyle config shortcuts off` gives the keys back to GNOME or KDE.
+
+#### Activity Monitor
+
+Ctrl+Shift+Esc, or **Activity Monitor** in the app grid, opens the best system monitor this computer has: Mission Center or Resources if you installed one, otherwise GNOME System Monitor or KDE's System Monitor. With none of them, it opens `macstyle top` in a terminal.
+
+`macstyle top` is an Activity Monitor for the terminal, built into macstyle: CPU with a minute of history, memory, swap, disk and network at the top; every process below with its CPU, memory and user. Keys: `c` `m` `p` `n` sort by CPU, memory, PID or name; `/` searches; `a` shows all users or only you; `q` quits the chosen process and `f` force quits it (both ask first); Space pauses; Esc leaves. `macstyle top --once` prints one plain page, for scripts.
+
+#### The macstyle command
+
+```text
+macstyle config [NAME VALUE]     show or change the settings above
+macstyle dark [on|off|toggle]    switch dark mode now
+macstyle dark auto|manual        follow the sun, or stop following it
+macstyle dark status             what it is now, and today's sunrise and sunset
+macstyle wallpaper [NAME|next]   change the wallpaper (its day and night pictures)
+macstyle shortcuts               the Mac keyboard shortcuts
+macstyle top [--once]            Activity Monitor in the terminal
+macstyle activity-monitor        open the Activity Monitor app
+macstyle doctor [--fix]          check that everything is in place and running, and repair it
+macstyle update [--check]        look for a new version now
+macstyle install [OPTIONS]       set it up again (your choices are kept)
+macstyle uninstall               put everything back
+macstyle completions zsh|bash    tab completion (the macstyle terminal has it already)
+macstyle version
+```
+
+`macstyle doctor` looks at the parts that can break: the extensions (on disk, switched on and running in GNOME Shell), the themes and icons, the window buttons, the background services, the update timer, the program itself and the terminal setup (on KDE: the global theme, the widgets and the Konsole profiles). `--fix` sets macstyle up again with your choices.
 
 ### Windows
 
@@ -287,7 +337,7 @@ Each one uninstalls back to the same settings it started with. The screenshots c
 - Extensions start only after you log out and back in. An app that is open during the install changes the next time you start it.
 - On GNOME 43 to 49, the dock (Dash2Dock Lite) builds itself again when you switch Dark Style: for about 5 to 8 seconds it can show only the app grid, then the other icons come back by themselves.
 - Some apps run as X11 apps (through XWayland) so that their menus can reach the top bar. With X11 apps open, logging out takes about 5 seconds longer (a GNOME issue).
-- AppMenu, Multi Monitors Bar, Rounded Window Corners Reborn, Unite and Dash2Dock Motion are bundled with fixes of our own ([patches/](patches/)); extensions.gnome.org does not update them. To get updates, `git pull` and run `./install.sh` again.
+- AppMenu, Multi Monitors Bar, Rounded Window Corners Reborn, Unite and Dash2Dock Motion are bundled with fixes of our own ([patches/](patches/)); extensions.gnome.org does not update them; macstyle's own updates (every 5 days, or `macstyle update`) bring new versions of them.
 - The SF Pro font is not included because of Apple's licence; if you have it, macstyle uses it on Linux.
 
 ## Credits and licence
